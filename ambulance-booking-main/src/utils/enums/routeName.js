@@ -1,0 +1,35 @@
+export const SPLASH = 'SPLASH';
+export const ONBOARDING = 'ONBOARDING';
+
+export const UNAUTHED_STACK = 'UNAUTHED_STACK';
+export const AUTHED_STACK = 'AUTHED_STACK';
+export const MAIN_STACK = 'MAIN_STACK';
+export const DRAWER = 'DRAWER';
+
+// AUTHENTICATION
+export const AUTH_INTRO = 'AUTH_INTRO';
+export const SIGN_IN = 'SIGN_IN';
+export const SIGN_UP_SUCCESS = 'SIGN_UP_SUCCESS';
+export const SIGN_UP = 'SIGN_UP';
+export const NUMBER_VERIFICATION = 'NUMBER_VERIFICATION';
+export const FORGOT_PASSWORD = 'FORGOT_PASSWORD';
+export const UPDATE_FORGOT_PASSWORD = 'UPDATE_FORGOT_PASSWORD';
+
+// EVENTS
+export const HOME = 'HOME';
+export const AMBULANCE_BOOKING = 'AMBULANCE_BOOKING';
+export const CHECKOUT = 'CHECKOUT';
+export const CHECKOUT_SUMMERY = 'CHECKOUT_SUMMERY';
+export const CHECKOUT_SUCCESS = 'CHECKOUT_SUCCESS';
+export const CARD_DETAILS = 'CARD_DETAILS';
+export const PAYMENT_SUCCESS = 'PAYMENT_SUCCESS';
+export const PAYMENT_HISTORY = 'PAYMENT_HISTORY';
+export const PAYMENT_METHOD = 'PAYMENT_METHOD';
+export const PROFILE = 'PROFILE';
+export const FAQ = 'FAQ';
+export const CHAT = 'CHAT';
+export const ENTER_PIN = 'ENTER_PIN';
+export const NOTIFICATIONS = 'NOTIFICATIONS';
+export const SUBSCRIPTIONS = 'SUBSCRIPTIONS';
+export const EDIT_PROFILE = 'EDIT_PROFILE';
+export const STACK_NOTIFICATIONS = 'STACK_NOTIFICATIONS';

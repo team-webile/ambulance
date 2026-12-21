@@ -1,0 +1,39 @@
+
+# Node.js dependencies (all projects)
+**/node_modules/
+
+# Laravel dependencies
+/backend/vendor/
+
+# Environment files
+**/.env
+**/.env.*
+
+# Keep example environment files
+!**/.env.example
+
+# Laravel generated files
+/backend/storage/logs/*
+/backend/bootstrap/cache/*
+
+# Build files
+**/dist/
+**/build/
+
+# Windows files
+Thumbs.db
+.DS_Store
+
+# Ignore sensitive credentials
+backend/public/*firebase-adminsdk*.json
+
+# Ignore environment files
+**/.env
+**/.env.*
+
+# Ignore Laravel dependencies
+backend/vendor/
+
+# Ignore Node dependencies
+**/node_modules/
+
