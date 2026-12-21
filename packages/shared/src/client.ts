@@ -1,0 +1,90 @@
+import type { AuthResponse, User, ValidationErrorBody } from './types';
+
+/** An API error with its HTTP status and, for 422 responses, the field errors. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly fieldErrors: Record<string, string[]> = {},
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export interface ApiClientOptions {
+  /** For example https://api.aaml.example/api/v1 */
+  baseUrl: string;
+  /** Returns the stored token, if any. */
+  getToken: () => string | null | Promise<string | null>;
+  /** Called on 401 so the app can clear the token and show the sign-in screen. */
+  onUnauthorized?: () => void;
+  fetch?: typeof fetch;
+}
+
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export function createApiClient(options: ApiClientOptions) {
+  const doFetch = options.fetch ?? fetch;
+  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+
+  async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+    const token = await options.getToken();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const response = await doFetch(`${baseUrl}${path}`, {
+      method,
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+
+    if (response.status === 204) return undefined as T;
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      if (response.status === 401) options.onUnauthorized?.();
+      const message =
+        data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
+          ? data.message
+          : `Request failed (${response.status})`;
+      const fieldErrors = response.status === 422 ? ((data as ValidationErrorBody).errors ?? {}) : {};
+      throw new ApiError(response.status, message, fieldErrors);
+    }
+
+    return data as T;
+  }
+
+  return {
+    auth: {
+      register: (input: {
+        name: string;
+        email: string;
+        phone: string;
+        password: string;
+        password_confirmation: string;
+        device_name: string;
+      }) => request<AuthResponse>('POST', '/auth/register', input),
+      login: (input: { email: string; password: string; device_name: string }) =>
+        request<AuthResponse>('POST', '/auth/login', input),
+      logout: () => request<void>('POST', '/auth/logout'),
+      forgotPassword: (email: string) => request<{ message: string }>('POST', '/auth/forgot-password', { email }),
+      resetPassword: (input: { token: string; email: string; password: string; password_confirmation: string }) =>
+        request<{ message: string }>('POST', '/auth/reset-password', input),
+    },
+    me: {
+      get: () => request<User>('GET', '/me'),
+      update: (input: Partial<Pick<User, 'name' | 'email' | 'phone'>>) => request<User>('PATCH', '/me', input),
+      changePassword: (input: { current_password: string; password: string; password_confirmation: string }) =>
+        request<void>('PUT', '/me/password', input),
+      deleteAccount: () => request<void>('DELETE', '/me'),
+      registerDevice: (token: string, platform: 'ios' | 'android') =>
+        request<void>('POST', '/me/device-tokens', { token, platform }),
+      unregisterDevice: (token: string) => request<void>('DELETE', `/me/device-tokens/${encodeURIComponent(token)}`),
+    },
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

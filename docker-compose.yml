@@ -1,0 +1,32 @@
+# Local development services for the AAML rebuild.
+# Ports are shifted (54320, 63790) so they don't clash with a locally installed Postgres or Redis.
+services:
+  postgres:
+    build: ./docker/postgres
+    image: aaml-postgres:17
+    environment:
+      POSTGRES_DB: aaml
+      POSTGRES_USER: aaml
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "54320:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aaml -d aaml"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "63790:6379"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  postgres-data:

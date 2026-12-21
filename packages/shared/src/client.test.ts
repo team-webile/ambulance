@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError, createApiClient } from './client';
+import { registerSchema } from './schemas';
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('api client', () => {
+  it('sends the token and parses JSON', async () => {
+    const fetch = vi.fn(async () => jsonResponse(200, { id: 1, name: 'Jane' }));
+    const api = createApiClient({ baseUrl: 'https://api.test/api/v1/', getToken: () => 'abc', fetch });
+
+    await expect(api.me.get()).resolves.toMatchObject({ id: 1 });
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.test/api/v1/me',
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer abc' }) }),
+    );
+  });
+
+  it('turns 422 responses into field errors', async () => {
+    const fetch = vi.fn(async () => jsonResponse(422, { message: 'Invalid', errors: { email: ['Taken'] } }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => null, fetch });
+
+    const error = await api.auth.login({ email: 'a@b.co', password: 'x', device_name: 'd' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).fieldErrors).toEqual({ email: ['Taken'] });
+  });
+
+  it('reports 401 so the app can sign out', async () => {
+    const onUnauthorized = vi.fn();
+    const fetch = vi.fn(async () => jsonResponse(401, { message: 'Unauthenticated.' }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'old', onUnauthorized, fetch });
+
+    await expect(api.me.get()).rejects.toBeInstanceOf(ApiError);
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+  });
+
+  it('handles 204 responses', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
+
+    await expect(api.auth.logout()).resolves.toBeUndefined();
+  });
+});
+
+describe('register schema', () => {
+  it('matches the API password rules and normalises the email', () => {
+    const base = { name: 'Jane', email: ' Jane@Example.com ', phone: '+1555', password_confirmation: 'secret123' };
+
+    expect(registerSchema.safeParse({ ...base, password: 'secret123' }).data?.email).toBe('jane@example.com');
+    expect(registerSchema.safeParse({ ...base, password: 'short1', password_confirmation: 'short1' }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, password: 'nonumbers', password_confirmation: 'nonumbers' }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, password: 'secret124' }).success).toBe(false);
+  });
+});

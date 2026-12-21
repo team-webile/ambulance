@@ -1,0 +1,31 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DeviceTokenController;
+use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Middleware\EnsureUserIsActive;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Every route here is served under /api/v1 (see bootstrap/app.php).
+*/
+
+Route::middleware('throttle:auth')->prefix('auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('forgot-password', [PasswordResetController::class, 'sendLink']);
+    Route::post('reset-password', [PasswordResetController::class, 'reset']);
+});
+
+Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
+    Route::post('auth/logout', [AuthController::class, 'logout']);
+
+    Route::get('me', [MeController::class, 'show']);
+    Route::patch('me', [MeController::class, 'update']);
+    Route::put('me/password', [MeController::class, 'updatePassword']);
+    Route::delete('me', [MeController::class, 'destroy']);
+
+    Route::post('me/device-tokens', [DeviceTokenController::class, 'store']);
+    Route::delete('me/device-tokens/{token}', [DeviceTokenController::class, 'destroy']);
+});
