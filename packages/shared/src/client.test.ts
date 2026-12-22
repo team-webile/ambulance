@@ -30,6 +30,17 @@ describe('api client', () => {
     expect((error as ApiError).fieldErrors).toEqual({ email: ['Taken'] });
   });
 
+  it('moves a driver job to its next status', async () => {
+    const fetch = vi.fn(async () => jsonResponse(200, { id: 3, status: 'en_route' }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
+
+    await expect(api.driver.updateStatus(3, 'en_route')).resolves.toMatchObject({ status: 'en_route' });
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.test/driver/jobs/3/status',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ status: 'en_route' }) }),
+    );
+  });
+
   it('asks for a checkout URL for the given platform', async () => {
     const fetch = vi.fn(async () => jsonResponse(200, { url: 'https://checkout.stripe.com/c/pay/cs_1' }));
     const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });

@@ -78,11 +78,17 @@ requested -> declined
 
 Each assignment (one ambulance plus its driver on a booking) has its own status:
 
-`assigned -> en_route -> on_scene -> transporting -> completed`
+`assigned -> en_route -> on_scene -> transporting -> completed` (or `cancelled` when the booking is cancelled)
 
 `transporting` is skipped for event cover. Every status change, on bookings and assignments, is written to a history table with who did it and when.
 
-All transitions go through one service class (`BookingStateMachine`) so the rules live in one place and are unit tested.
+Booking changes go through `BookingWorkflow` and assignment changes through `DispatchWorkflow`, so the rules live in two small classes that are tested on their own. Dispatch rules (built in Phase 4):
+- Crews are assigned only to a paid (confirmed) booking. The booking becomes `assigned` once every requested ambulance has a crew.
+- An admin can remove a crew that hasn't started. A booking that was `assigned` goes back to `confirmed`.
+- A crew can set off only when the whole booking is crewed. A driver, and an ambulance, can be on one underway job at a time.
+- Starting a job puts the driver on duty and the ambulance "on a job". Finishing frees the ambulance, unless an admin marked it out of service meanwhile. A driver can't go off duty mid-job.
+- The first crew setting off moves the booking to `in_progress`; the last crew finishing completes it.
+- Drivers see patient and customer contact details only until their job is finished.
 
 ## 6. Data model
 
@@ -163,7 +169,7 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 | POST | /bookings/estimate | Distance and duration for the chosen addresses |
 | POST | /bookings | Create a request (20 an hour per user) |
 | GET | /bookings?scope=active\|past | Own bookings, 20 per page |
-| GET | /bookings/{id} | Detail with history, quote, assignments |
+| GET | /bookings/{id} | Detail with history, quote and crews (call sign, driver's first name, status) |
 | POST | /bookings/{id}/cancel | Allowed before payment |
 | POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL. Body: `platform` (web or native) |
 | GET | /bookings/{id}/tracking | Latest position and ETA of each assigned ambulance |
@@ -176,10 +182,10 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 | Method | Path | Notes |
 |---|---|---|
 | POST | /driver/duty | Go on or off duty |
-| GET | /driver/jobs | Own assignments: current, upcoming, past |
-| GET | /driver/jobs/{assignment} | Job detail |
-| POST | /driver/jobs/{assignment}/status | Next status only, enforced by the state machine |
-| POST | /driver/locations | Batch of GPS points |
+| GET | /driver/jobs?scope=active\|past | Own jobs: open ones soonest first (not paginated), or finished ones, 20 per page |
+| GET | /driver/jobs/{assignment} | Job detail, with the other crews on the booking |
+| POST | /driver/jobs/{assignment}/status | Next status only. Sending the current status again changes nothing |
+| POST | /driver/locations | Batch of GPS points (Phase 5) |
 
 **Other**
 | POST | /webhooks/stripe | Signature verified |
@@ -296,7 +302,7 @@ Every notification is also stored in the database for the in-app list. Email and
 | 1. Foundation (built) | Monorepo, Laravel app, auth, roles, migrations, seeders, CI, Filament login | Admin login on staging |
 | 2. Booking requests (built) | Customer sign up and booking flow, admin booking list and quoting | Customer creates a request on the web, admin quotes it |
 | 3. Payments (built) | Stripe Checkout, webhook, receipts, refunds | End-to-end paid booking (test cards) |
-| 4. Dispatch | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
+| 4. Dispatch (built) | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
 | 5. Live tracking | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
 | 6. Notifications | Push, email and in-app for every event in section 10 | Full notification set |
 | 7. Certification | Polish, accessibility pass, staging hardening, TestFlight and Play internal builds | Complete product for sign-off |
@@ -311,3 +317,4 @@ Every notification is also stored in the database for the in-app list. Email and
 5. **Accounts:** the client should own the Stripe account, Apple Developer and Google Play accounts, Google Maps billing, and the domain.
 6. **Hosting:** Laravel Cloud, or Forge with a VPS (DigitalOcean, AWS or similar)?
 7. **Brand:** final logo, colours, app names ("AAML" and "AAML Crew"?), terms and privacy text.
+8. **Patient not transported:** on a patient transport, a crew must go through "Transporting" before completing. Should a crew be able to complete from "On scene" when the patient isn't taken (refusal, treated on site)?

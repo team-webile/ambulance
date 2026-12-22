@@ -37,6 +37,12 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        if ($request->filled('role') && $user->role->value !== $request->input('role')) {
+            throw ValidationException::withMessages(['email' => $user->role === UserRole::Driver
+                ? 'This is a crew account. Please use the AAML Crew app.'
+                : 'This app is for AAML crews. Customers book in the AAML app.']);
+        }
+
         if (! $user->is_active) {
             throw ValidationException::withMessages(['email' => 'This account has been disabled. Please contact AAML.']);
         }

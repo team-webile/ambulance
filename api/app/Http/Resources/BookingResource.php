@@ -2,13 +2,16 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AssignmentStatus;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Models\Booking;
 use App\Models\BookingAddon;
+use App\Models\BookingAssignment;
 use App\Models\StatusHistory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * @mixin Booking
@@ -67,6 +70,15 @@ class BookingResource extends JsonResource
                 'paid_at' => $this->settledPayment->paid_at?->toIso8601String(),
                 'refunded_at' => $this->settledPayment->refunded_at?->toIso8601String(),
             ] : null),
+            // The crews on their way, with the driver's first name only.
+            'crew' => $this->whenLoaded('assignments', fn () => $this->assignments
+                ->where('status', '!=', AssignmentStatus::Cancelled)
+                ->map(fn (BookingAssignment $crew) => [
+                    'call_sign' => $crew->ambulance->call_sign,
+                    'driver_name' => Str::before($crew->driver->name, ' '),
+                    'status' => $crew->status->value,
+                    'status_label' => $crew->status->label(),
+                ])->values()->all()),
             'history' => $this->whenLoaded('history', fn () => $this->history->map(fn (StatusHistory $entry) => [
                 'status' => $entry->to_status,
                 'at' => $entry->created_at->toIso8601String(),

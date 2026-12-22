@@ -21,6 +21,11 @@ class BookingController extends Controller
     private const RELATIONS = ['hospital', 'eventCategory', 'selectedAddons.addon', 'settledPayment'];
 
     /**
+     * Extra relations for a single booking.
+     */
+    private const DETAIL = ['history', 'assignments.ambulance', 'assignments.driver'];
+
+    /**
      * The customer's own bookings. ?scope=active (default) or ?scope=past.
      */
     public function index(Request $request): AnonymousResourceCollection
@@ -45,7 +50,7 @@ class BookingController extends Controller
 
         $booking = $createBooking->handle($request->user(), $request->validated());
 
-        return (new BookingResource($booking->load([...self::RELATIONS, 'history'])))
+        return (new BookingResource($booking->load([...self::RELATIONS, ...self::DETAIL])))
             ->response()
             ->setStatusCode(201);
     }
@@ -54,7 +59,7 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
 
-        return new BookingResource($booking->load([...self::RELATIONS, 'history']));
+        return new BookingResource($booking->load([...self::RELATIONS, ...self::DETAIL]));
     }
 
     public function cancel(CancelBookingRequest $request, Booking $booking, BookingWorkflow $workflow): BookingResource
@@ -63,6 +68,6 @@ class BookingController extends Controller
 
         $workflow->cancel($booking, $request->user(), $request->validated('reason'));
 
-        return new BookingResource($booking->load([...self::RELATIONS, 'history']));
+        return new BookingResource($booking->load([...self::RELATIONS, ...self::DETAIL]));
     }
 }

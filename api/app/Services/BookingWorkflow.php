@@ -47,7 +47,40 @@ class BookingWorkflow
             $booking->cancel_reason = $reason;
             $booking->cancelled_by = $actor->id;
             $booking->cancelled_at = now();
+            DispatchWorkflow::cancelCrews($booking, $actor);
         });
+    }
+
+    /**
+     * Every requested ambulance now has a crew. Called by DispatchWorkflow.
+     */
+    public function markCrewed(Booking $booking, User $admin): Booking
+    {
+        return $this->move($booking, BookingStatus::Assigned, $admin, 'All crews assigned');
+    }
+
+    /**
+     * A crew was taken off before the job started. Called by DispatchWorkflow.
+     */
+    public function markShortOfCrew(Booking $booking, User $admin, string $note): Booking
+    {
+        return $this->move($booking, BookingStatus::Confirmed, $admin, $note);
+    }
+
+    /**
+     * The first crew set off. Called by DispatchWorkflow.
+     */
+    public function markStarted(Booking $booking, User $driver, string $note): Booking
+    {
+        return $this->move($booking, BookingStatus::InProgress, $driver, $note);
+    }
+
+    /**
+     * The last crew finished. Called by DispatchWorkflow.
+     */
+    public function markCompleted(Booking $booking, User $driver, string $note): Booking
+    {
+        return $this->move($booking, BookingStatus::Completed, $driver, $note);
     }
 
     /**

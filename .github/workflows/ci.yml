@@ -48,7 +48,7 @@ jobs:
         run: composer test
 
   js:
-    name: JS workspaces (shared package, customer app)
+    name: JS workspaces (shared package, customer and driver apps)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

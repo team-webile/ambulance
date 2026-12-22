@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
+use App\Http\Controllers\Api\V1\Driver\DutyController;
+use App\Http\Controllers\Api\V1\Driver\JobController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PlacesController;
@@ -49,6 +51,13 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
     Route::get('bookings/{booking}', [BookingController::class, 'show']);
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
     Route::post('bookings/{booking}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
+
+    Route::prefix('driver')->group(function () {
+        Route::post('duty', DutyController::class);
+        Route::get('jobs', [JobController::class, 'index']);
+        Route::get('jobs/{assignment}', [JobController::class, 'show']);
+        Route::post('jobs/{assignment}/status', [JobController::class, 'updateStatus']);
+    });
 });
 
 // Signed by Stripe, checked in the controller. No user session or token.

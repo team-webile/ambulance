@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Bookings\Schemas;
 
+use App\Enums\AssignmentStatus;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Filament\Support\BookingDisplay;
@@ -35,6 +36,34 @@ class BookingInfolist
                             TextEntry::make('ends_at')->label('Ends')->dateTime('D, M j, Y g:i A')->visible($isEvent),
                             TextEntry::make('ambulance_count')->label('Ambulances'),
                             TextEntry::make('created_at')->label('Requested')->since(),
+                        ]),
+
+                    Section::make('Crew')
+                        ->description(fn (Booking $record) => $record->assignments->where('status', '!=', AssignmentStatus::Cancelled)->count()
+                            .' of '.$record->ambulance_count.' assigned')
+                        ->visible(fn (Booking $record) => $record->assignments->isNotEmpty()
+                            || in_array($record->status, [BookingStatus::Confirmed, BookingStatus::Assigned, BookingStatus::InProgress], true))
+                        ->schema([
+                            RepeatableEntry::make('assignments')
+                                ->hiddenLabel()
+                                ->placeholder('No crew yet. Use "Assign crew".')
+                                ->table([
+                                    RepeatableEntry\TableColumn::make('Ambulance'),
+                                    RepeatableEntry\TableColumn::make('Driver'),
+                                    RepeatableEntry\TableColumn::make('Status'),
+                                    RepeatableEntry\TableColumn::make('Started'),
+                                    RepeatableEntry\TableColumn::make('Finished'),
+                                ])
+                                ->schema([
+                                    TextEntry::make('ambulance.call_sign')->weight('semibold'),
+                                    TextEntry::make('driver.name'),
+                                    TextEntry::make('status')
+                                        ->badge()
+                                        ->formatStateUsing(fn (AssignmentStatus $state) => $state->label())
+                                        ->color(fn (AssignmentStatus $state) => BookingDisplay::assignmentColor($state)),
+                                    TextEntry::make('started_at')->dateTime('M j g:i A')->placeholder('-'),
+                                    TextEntry::make('completed_at')->dateTime('M j g:i A')->placeholder('-'),
+                                ]),
                         ]),
 
                     Section::make('Where')

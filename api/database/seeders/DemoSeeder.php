@@ -19,6 +19,7 @@ class DemoSeeder extends Seeder
         foreach ([
             ['admin@aaml.test', 'AAML Admin', UserRole::Admin],
             ['driver@aaml.test', 'Demo Driver', UserRole::Driver],
+            ['driver2@aaml.test', 'Second Driver', UserRole::Driver],
             ['customer@aaml.test', 'Demo Customer', UserRole::Customer],
         ] as [$email, $name, $role]) {
             $user = User::query()->firstOrNew(['email' => $email]);

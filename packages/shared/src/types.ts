@@ -76,8 +76,55 @@ export interface Booking {
   can_pay: boolean;
   /** The payment made for this booking, if any. Open or abandoned checkouts are not included. */
   payment?: { status: 'paid' | 'refunded'; amount_cents: number; paid_at: string | null; refunded_at: string | null } | null;
+  /** The crews on this booking, with each driver's first name. Only on the booking detail. */
+  crew?: CrewSummary[];
   history?: { status: BookingStatus; at: string }[];
   created_at: string | null;
+}
+
+export type AssignmentStatus = 'assigned' | 'en_route' | 'on_scene' | 'transporting' | 'completed' | 'cancelled';
+
+export interface CrewSummary {
+  call_sign: string;
+  driver_name: string;
+  status: AssignmentStatus;
+  status_label: string;
+}
+
+/** A driver's job: one assignment and the booking details the crew needs. */
+export interface DriverJob {
+  id: number;
+  status: AssignmentStatus;
+  status_label: string;
+  /** What the driver can tap next, or null once the job is finished. */
+  next_action: { status: AssignmentStatus; label: string } | null;
+  /** Why the job can't start yet, if it can't. */
+  blocked_reason: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  ambulance: { id: number; call_sign: string; plate_number: string; type: string | null };
+  booking: {
+    id: number;
+    reference: string;
+    type: BookingType;
+    status: BookingStatus;
+    starts_at: string;
+    ends_at: string | null;
+    ambulance_count: number;
+    pickup: Address;
+    dropoff: Address | null;
+    hospital: { name: string; phone: string | null } | null;
+    /** Contact details are null once the job is finished. */
+    customer: { name: string; phone: string | null } | null;
+    patient: { name: string | null; phone: string | null } | null;
+    event: { name: string | null; category: string | null; expected_attendees: number | null } | null;
+    notes: string | null;
+    addons: { name: string; quantity: number }[];
+    cancel_reason: string | null;
+  };
+  /** The other crews on the booking. Only on the job detail. */
+  crew?: CrewSummary[];
+  history?: { status: AssignmentStatus; at: string; note: string | null }[];
 }
 
 export interface Addon {

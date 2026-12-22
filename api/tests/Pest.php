@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BookingType;
+use App\Models\Ambulance;
 use App\Models\Booking;
 use App\Models\User;
 use App\Services\BookingWorkflow;
@@ -50,4 +51,24 @@ function makeQuotedBooking(User $customer, int $amountCents = 18500): Booking
     app(BookingWorkflow::class)->quote($booking, User::factory()->admin()->create(), $amountCents);
 
     return $booking->refresh();
+}
+
+/**
+ * A paid booking, ready for crews.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function makeConfirmedBooking(?User $customer = null, array $attributes = []): Booking
+{
+    $booking = makeBooking($customer ?? User::factory()->create(), $attributes);
+    $workflow = app(BookingWorkflow::class);
+    $workflow->quote($booking, User::factory()->admin()->create(), 18500);
+    $workflow->confirmPayment($booking);
+
+    return $booking->refresh();
+}
+
+function makeAmbulance(string $callSign = 'AAML-01'): Ambulance
+{
+    return Ambulance::query()->create(['call_sign' => $callSign, 'plate_number' => 'P-'.$callSign]);
 }

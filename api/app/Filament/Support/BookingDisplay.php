@@ -2,6 +2,8 @@
 
 namespace App\Filament\Support;
 
+use App\Enums\AmbulanceStatus;
+use App\Enums\AssignmentStatus;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Booking;
@@ -19,6 +21,25 @@ final class BookingDisplay
             BookingStatus::Confirmed, BookingStatus::Assigned, BookingStatus::InProgress => 'primary',
             BookingStatus::Completed => 'success',
             BookingStatus::Declined, BookingStatus::Cancelled => 'gray',
+        };
+    }
+
+    public static function assignmentColor(AssignmentStatus $status): string
+    {
+        return match ($status) {
+            AssignmentStatus::Assigned => 'gray',
+            AssignmentStatus::EnRoute, AssignmentStatus::OnScene, AssignmentStatus::Transporting => 'primary',
+            AssignmentStatus::Completed => 'success',
+            AssignmentStatus::Cancelled => 'danger',
+        };
+    }
+
+    public static function ambulanceStatus(AmbulanceStatus $status): string
+    {
+        return match ($status) {
+            AmbulanceStatus::Available => 'Available',
+            AmbulanceStatus::OnJob => 'On a job',
+            AmbulanceStatus::OutOfService => 'Out of service',
         };
     }
 

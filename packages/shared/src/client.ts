@@ -2,7 +2,9 @@ import type { BookingRequestInput } from './booking';
 import type {
   Addon,
   AuthResponse,
+  AssignmentStatus,
   Booking,
+  DriverJob,
   EventCategory,
   Hospital,
   LatLng,
@@ -81,7 +83,8 @@ export function createApiClient(options: ApiClientOptions) {
         password_confirmation: string;
         device_name: string;
       }) => request<AuthResponse>('POST', '/auth/register', input),
-      login: (input: { email: string; password: string; device_name: string }) =>
+      /** `role` names the app signing in, so a customer can't sign in to the driver app or the other way round. */
+      login: (input: { email: string; password: string; device_name: string; role?: 'customer' | 'driver' }) =>
         request<AuthResponse>('POST', '/auth/login', input),
       logout: () => request<void>('POST', '/auth/logout'),
       forgotPassword: (email: string) => request<{ message: string }>('POST', '/auth/forgot-password', { email }),
@@ -120,6 +123,16 @@ export function createApiClient(options: ApiClientOptions) {
       /** Returns the Stripe Checkout URL to open. "native" returns to the app through its aaml:// link. */
       checkout: (id: number, platform: 'web' | 'native') =>
         request<{ url: string }>('POST', `/bookings/${id}/checkout`, { platform }),
+    },
+    driver: {
+      setDuty: (onDuty: boolean) => request<User>('POST', '/driver/duty', { on_duty: onDuty }),
+      /** Open jobs (assigned and underway), soonest first. */
+      activeJobs: () => request<ListResponse<DriverJob>>('GET', '/driver/jobs?scope=active'),
+      pastJobs: (page = 1) => request<Paginated<DriverJob>>('GET', `/driver/jobs?${query({ scope: 'past', page })}`),
+      job: (id: number) => request<DriverJob>('GET', `/driver/jobs/${id}`),
+      /** Send the job's next_action.status. Sending the current status again changes nothing. */
+      updateStatus: (id: number, status: AssignmentStatus) =>
+        request<DriverJob>('POST', `/driver/jobs/${id}/status`, { status }),
     },
   };
 }

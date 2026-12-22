@@ -28,7 +28,8 @@ enum BookingStatus: string
             // A quote can be revised before the customer pays.
             self::Quoted => [self::Quoted, self::Confirmed, self::Declined, self::Cancelled],
             self::Confirmed => [self::Assigned, self::Cancelled],
-            self::Assigned => [self::InProgress, self::Cancelled],
+            // Back to Confirmed when an admin takes a crew off before the job starts.
+            self::Assigned => [self::InProgress, self::Confirmed, self::Cancelled],
             self::InProgress => [self::Completed, self::Cancelled],
             self::Declined, self::Completed, self::Cancelled => [],
         };
