@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { BookingCard } from '@/components/BookingCard';
 import { EmergencyNote } from '@/components/EmergencyNote';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Avatar, Banner, Empty, IconCircle, type IconName, Loading, Screen, SectionTitle, TextAction, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -52,6 +53,7 @@ export default function Home() {
           <Txt variant="small">{greeting()}</Txt>
           <Txt variant="heading">{firstName}</Txt>
         </View>
+        <NotificationBell />
       </View>
 
       <View>

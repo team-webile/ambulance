@@ -45,6 +45,11 @@ return [
         'browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),
     ],
 
+    'expo' => [
+        // Optional. Only needed if "enhanced push security" is turned on for the Expo project.
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+    ],
+
     'stripe' => [
         // Secret key (sk_test_... or sk_live_...). Without it, local development uses a simulated checkout.
         'secret' => env('STRIPE_SECRET'),

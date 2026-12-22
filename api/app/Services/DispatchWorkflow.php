@@ -13,6 +13,7 @@ use App\Models\Ambulance;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
 use App\Models\User;
+use App\Notifications\Driver\JobNotification;
 use App\Services\Tracking\CrewTracker;
 use Illuminate\Support\Facades\DB;
 
@@ -69,6 +70,7 @@ class DispatchWorkflow
                 'to_status' => AssignmentStatus::Assigned->value,
                 'actor_id' => $admin->id,
             ]);
+            $driver->notify(new JobNotification($locked, JobNotification::NEW, $assignment->id, $ambulance->call_sign));
 
             if ($crews->count() + 1 === $locked->ambulance_count) {
                 $this->bookings->markCrewed($booking, $admin);
@@ -95,6 +97,7 @@ class DispatchWorkflow
 
             $locked->history()->delete();
             $locked->delete();
+            $locked->driver->notify(new JobNotification($booking, JobNotification::REMOVED, null, $locked->ambulance->call_sign));
 
             if ($booking->status === BookingStatus::Assigned) {
                 $this->bookings->markShortOfCrew($booking, $admin, "Crew removed: {$locked->ambulance->call_sign} ({$locked->driver->name})");
@@ -175,6 +178,7 @@ class DispatchWorkflow
     public static function cancelCrews(Booking $booking, User $actor): void
     {
         $crews = $booking->assignments()
+            ->with(['driver', 'ambulance'])
             ->whereIn('status', AssignmentStatus::values(AssignmentStatus::active()))
             ->lockForUpdate()
             ->get();
@@ -193,6 +197,8 @@ class DispatchWorkflow
             if ($from->isUnderway()) {
                 self::releaseAmbulance($crew->ambulance_id);
             }
+
+            $crew->driver->notify(new JobNotification($booking, JobNotification::CANCELLED, $crew->id, $crew->ambulance->call_sign));
         }
     }
 

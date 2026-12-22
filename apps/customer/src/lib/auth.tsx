@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, deviceName, onUnauthorized, session } from './api';
 import { disconnectRealtime } from './realtime';
+import { unregisterPush } from './push';
 
 interface AuthState {
   /** True until the stored token has been checked. */
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(result.user);
       },
       async signOut() {
+        await unregisterPush();
         await api.auth.logout().catch(() => undefined);
         await forget();
       },

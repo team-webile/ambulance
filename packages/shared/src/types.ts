@@ -184,6 +184,22 @@ export interface ListResponse<T> {
 }
 
 /** A paginated list response (Laravel's paginator format). */
+/** An entry in the in-app notification list. Tapping it opens `booking_id` (customer) or `assignment_id` (driver). */
+export interface AppNotification {
+  id: string;
+  kind: string | null;
+  title: string;
+  body: string;
+  booking_id: number | null;
+  assignment_id: number | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationPage extends Omit<Paginated<AppNotification>, 'meta'> {
+  meta: Paginated<AppNotification>['meta'] & { unread_count: number };
+}
+
 export interface Paginated<T> extends ListResponse<T> {
   meta: { current_page: number; last_page: number; per_page: number; total: number };
   links: { next: string | null; prev: string | null };

@@ -245,6 +245,14 @@ We use the official `stripe/stripe-php` SDK directly. Laravel Cashier is built a
 
 Every notification is also stored in the database for the in-app list. Email and push go through queued jobs. The web build of the customer app relies on email and the in-app list (web push can be added later).
 
+How it is built:
+- `BookingWorkflow` fires `BookingStatusChanged` after each commit, and `SendBookingNotifications` maps it to the rows above. Crew moves (`CrewStatusChanged`) give the en route and on scene pushes. `DispatchWorkflow` notifies drivers directly when a crew is assigned, removed or cancelled (removal also sends a push, not listed above).
+- Each notification is a Laravel notification queued after commit, on the `database`, `mail` and `ExpoPushChannel` channels. Expo push tokens that come back as `DeviceNotRegistered` are deleted.
+- Apps read the in-app list from `GET /notifications` (`meta.unread_count` drives the bell dot) and mark items read with `POST /notifications/read`. A push tap opens the booking (customer) or job (driver).
+- Admin alerts use Filament's database notifications (the bell in the panel, refreshed every 30 seconds).
+- Push needs an EAS project id in each app (`eas init`). Without it the apps skip registration and rely on the in-app list. `EXPO_ACCESS_TOKEN` is optional, for Expo's enhanced push security.
+- The driver job lists still poll every 30 seconds as a fallback, and refresh as soon as a push arrives.
+
 ## 11. Admin panel (Filament)
 
 - **Dashboard:** requests waiting for a quote, quotes waiting for payment, today's jobs, live fleet map widget
@@ -306,7 +314,7 @@ Every notification is also stored in the database for the in-app list. Email and
 | 3. Payments (built) | Stripe Checkout, webhook, receipts, refunds | End-to-end paid booking (test cards) |
 | 4. Dispatch (built) | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
 | 5. Live tracking (built) | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
-| 6. Notifications | Push, email and in-app for every event in section 10 | Full notification set |
+| 6. Notifications (built) | Push, email and in-app for every event in section 10 | Full notification set |
 | 7. Certification | Polish, accessibility pass, staging hardening, TestFlight and Play internal builds | Complete product for sign-off |
 | 8. Launch | Production setup, store listings, public release | Live product |
 

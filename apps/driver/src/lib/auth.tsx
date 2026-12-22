@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api, deviceName, onUnauthorized, session } from './api';
 import { clearQueue } from './locationQueue';
 import { setTrackingMode } from './tracking';
+import { unregisterPush } from './push';
 
 interface AuthState {
   /** True until the stored token has been checked. */
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(result.user);
       },
       async signOut() {
+        await unregisterPush();
         await api.auth.logout().catch(() => undefined);
         await forget();
       },

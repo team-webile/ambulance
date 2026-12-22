@@ -38,6 +38,12 @@
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#D21F3C"
+        }
       ]
     ],
     "scheme": "aaml-crew",

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Enums\UserRole;
+use App\Events\BookingStatusChanged;
 use App\Exceptions\InvalidBookingTransition;
 use App\Models\Booking;
 use App\Models\User;
@@ -101,6 +102,8 @@ class BookingWorkflow
             'to_status' => $booking->status->value,
             'actor_id' => $actor->id,
         ]);
+
+        BookingStatusChanged::dispatch($booking, null, $booking->status, $actor->id);
     }
 
     /**
@@ -129,6 +132,7 @@ class BookingWorkflow
             ]);
 
             $booking->setRawAttributes($locked->getAttributes(), sync: true);
+            BookingStatusChanged::dispatch($locked, $from, $to, $actor?->id);
 
             return $booking;
         });

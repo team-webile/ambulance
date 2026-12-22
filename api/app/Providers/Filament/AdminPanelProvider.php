@@ -64,6 +64,9 @@ class AdminPanelProvider extends PanelProvider
                     // Live maps: an Alpine component, registered before Alpine starts.
                     .'<script src="'.asset('js/admin-live-map.js').'?v='.filemtime(public_path('js/admin-live-map.js')).'"></script>',
             )
+            // Alerts for new requests, payments and cancellations (App\Notifications\Admin\AdminAlert).
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->navigationGroups(['Fleet', 'People', 'Booking options'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

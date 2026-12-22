@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { CurrentJobCard } from '@/components/CurrentJobCard';
 import { JobCard } from '@/components/JobCard';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Avatar, Banner, Card, Empty, Loading, Screen, SectionTitle, TextAction, Tile, Toggle, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -57,6 +58,7 @@ export default function Today() {
             {user.name}
           </Txt>
         </View>
+        <NotificationBell />
       </View>
 
       <View>

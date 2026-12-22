@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Driver\DutyController;
 use App\Http\Controllers\Api\V1\Driver\JobController;
 use App\Http\Controllers\Api\V1\Driver\LocationController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PlacesController;
 use App\Http\Controllers\Api\V1\ReferenceDataController;
@@ -34,6 +35,9 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
     Route::patch('me', [MeController::class, 'update']);
     Route::put('me/password', [MeController::class, 'updatePassword']);
     Route::delete('me', [MeController::class, 'destroy']);
+
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/read', [NotificationController::class, 'read']);
 
     Route::post('me/device-tokens', [DeviceTokenController::class, 'store']);
     Route::delete('me/device-tokens/{token}', [DeviceTokenController::class, 'destroy']);

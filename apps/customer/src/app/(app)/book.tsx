@@ -9,6 +9,7 @@ import { DateTimeField } from '@/components/DateTimeField';
 import { Banner, Button, Card, Chip, FieldError, Header, Screen, SectionTitle, Segmented, TextField, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { nextSlot } from '@/lib/dates';
+import { registerForPush } from '@/lib/push';
 import { applyApiErrors } from '@/lib/forms';
 import { space } from '@/lib/theme';
 
@@ -116,6 +117,8 @@ export default function Book() {
   const create = useMutation({
     mutationFn: api.bookings.create,
     onSuccess: async (booking) => {
+      // Now there is something to hear about: ask once for notifications (quote ready, crew on the way).
+      registerForPush(true).catch(() => undefined);
       await queryClient.invalidateQueries({ queryKey: ['bookings'] });
       router.replace({ pathname: '/bookings/[id]', params: { id: booking.id } });
     },

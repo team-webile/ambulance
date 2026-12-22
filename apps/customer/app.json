@@ -30,7 +30,13 @@
       "expo-secure-store",
       "@react-native-community/datetimepicker",
       "expo-web-browser",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#D21F3C"
+        }
+      ]
     ],
     "scheme": "aaml",
     "experiments": {

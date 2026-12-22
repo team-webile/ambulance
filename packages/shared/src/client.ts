@@ -7,6 +7,7 @@ import type {
   CrewTracking,
   DriverJob,
   LocationPoint,
+  NotificationPage,
   EventCategory,
   Hospital,
   LatLng,
@@ -127,6 +128,12 @@ export function createApiClient(options: ApiClientOptions) {
         request<{ url: string }>('POST', `/bookings/${id}/checkout`, { platform }),
       /** Crews' latest positions and ETAs: the fallback when the live connection is down. */
       tracking: (id: number) => request<ListResponse<CrewTracking>>('GET', `/bookings/${id}/tracking`),
+    },
+    notifications: {
+      /** Newest first, 20 a page. `meta.unread_count` counts every unread notification, not only this page's. */
+      list: (page = 1) => request<NotificationPage>('GET', `/notifications?${query({ page })}`),
+      /** Marks the given notifications read, or every one when `ids` is left out. */
+      markRead: (ids?: string[]) => request<void>('POST', '/notifications/read', ids ? { ids } : {}),
     },
     realtime: {
       /** Signs a private channel subscription for the WebSocket client (Laravel Echo's authorizer). */

@@ -71,6 +71,16 @@ describe('api client', () => {
     );
   });
 
+  it('marks notifications read, all of them when no ids are given', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
+
+    await api.notifications.markRead(['a1']);
+    await api.notifications.markRead();
+    expect(fetch).toHaveBeenNthCalledWith(1, 'https://api.test/notifications/read', expect.objectContaining({ body: JSON.stringify({ ids: ['a1'] }) }));
+    expect(fetch).toHaveBeenNthCalledWith(2, 'https://api.test/notifications/read', expect.objectContaining({ body: JSON.stringify({}) }));
+  });
+
   it('asks for a checkout URL for the given platform', async () => {
     const fetch = vi.fn(async () => jsonResponse(200, { url: 'https://checkout.stripe.com/c/pay/cs_1' }));
     const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
