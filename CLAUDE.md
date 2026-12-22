@@ -28,6 +28,7 @@ composer analyse                    # Larastan, level 6
 composer lint                       # Pint (use `composer lint -- --test` to check only)
 php artisan aaml:create-admin       # create an admin on a real server
 ```
+Without `STRIPE_SECRET`, paying opens a simulated checkout page served by the API. To test real Stripe locally, set test keys and forward webhooks with the Stripe CLI: `stripe listen --forward-to localhost:8000/api/v1/webhooks/stripe` (it prints the `STRIPE_WEBHOOK_SECRET` to use).
 Tests need the docker Postgres running: PostGIS doesn't exist in SQLite.
 
 ### JS workspaces (packages/shared, apps/customer)
@@ -49,10 +50,11 @@ CI (`.github/workflows/ci.yml`) runs Pint, Larastan and Pest for `api/`, and typ
 - **Locations** are PostGIS `geography(Point, 4326)` columns, cast to `App\Support\GeoPoint` by `App\Casts\AsGeoPoint`. Writes go through `GeoPointExpression`, which implements the query expression contract and builds SQL from floats only. Use `GeoPoint::toSql()` in raw spatial queries (for example `orderByRaw("location <-> {$point->toSql()}")`); never interpolate request strings.
 - **Statuses** are backed enums in `app/Enums`. Migrations use `$table->enum(..., Enum::values())`, which Postgres enforces with check constraints. The booking lifecycle and assignment lifecycle are defined in `docs/PLAN.md` §5; status changes will go through one state machine class and be logged in `status_history`.
 - **Patient fields** on bookings (`patient_name`, `patient_phone`, `notes`) use encrypted casts, so their columns are `text`.
-- **Time:** every timestamp is `timestamptz` in UTC (`'timezone' => 'UTC'` in the pgsql connection).
-- `Model::shouldBeStrict()` is on outside production: lazy loading and unknown attributes throw.
+- **Time:** every timestamp is `timestamptz` in UTC (`'timezone' => 'UTC'` in the pgsql connection). The admin panel displays times in `ADMIN_TIMEZONE`; the apps use the device's time zone.
+- `Model::shouldBeStrict()` is on outside production: lazy loading and unknown attributes throw. Filament view pages eager-load what they show (see `ViewBooking::RELATIONS`); test them with more than one related row, since lazy loading of a single model doesn't throw.
 - Larastan needs `parseModelCastsMethod: true` (set in `phpstan.neon`) to see enum and custom casts declared in `casts()` methods.
 - **Booking status changes** go through `App\Services\BookingWorkflow` only. It locks the row, checks `BookingStatus::canMoveTo()`, and writes `status_history`. A disallowed move throws `InvalidBookingTransition` (rendered as 409).
+- **Payments:** `App\Services\Payments\PaymentWorkflow` owns Stripe Checkout, the webhook handling and refunds, behind the `PaymentGateway` interface (`FakePaymentGateway` in tests and keyless local dev; `fakePayments()` in tests swaps one in). Only the webhook confirms a booking. Webhook handlers must be safe to run twice, and a 5xx makes Stripe retry.
 - **Maps:** the apps never hold a Google key. They call `/places/*` and `/bookings/estimate`, which go through the `MapsService` interface. Without `GOOGLE_MAPS_API_KEY`, `FakeMapsService` returns fixed sample places (production refuses to boot without a key).
 - **Response shapes:** `JsonResource::withoutWrapping()` is on, so single objects are bare. Lists are always wrapped in `data` (paginated lists also carry `meta` and `links`).
 - **`packages/shared`** holds the typed API client (`createApiClient`), response types and zod form schemas that both Expo apps use. When an API endpoint or resource changes, update it here too. `bookingRequestSchema` mirrors `StoreBookingRequest`; it is a discriminated union on `type` so errors keep their field paths.

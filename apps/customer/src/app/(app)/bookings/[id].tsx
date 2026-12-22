@@ -1,11 +1,12 @@
 import { ApiError, formatMiles, formatUsd } from '@aaml/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { StatusBadge } from '@/components/StatusBadge';
-import { Banner, Body, Button, Card, Heading, Loading, Row, Screen, Small } from '@/components/ui';
+import { Banner, Body, Button, Card, Heading, Loading, Row, Screen, Small, Stack as Column } from '@/components/ui';
 import { api } from '@/lib/api';
+import { checkoutPlatform, openCheckout } from '@/lib/checkout';
 import { confirm } from '@/lib/confirm';
 import { formatDateTime } from '@/lib/dates';
 import { colors, space, type } from '@/lib/theme';
@@ -22,10 +23,38 @@ const statusNames: Record<string, string> = {
 };
 
 export default function BookingDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, checkout } = useLocalSearchParams<{ id: string; checkout?: string }>();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  const booking = useQuery({ queryKey: ['booking', Number(id)], queryFn: () => api.bookings.get(Number(id)) });
+  // After Checkout, the booking stays "quoted" until Stripe's webhook reaches the API. Poll until then.
+  const [confirming, setConfirming] = useState(checkout === 'success');
+  const [slow, setSlow] = useState(false);
+  const [returnedUnpaid, setReturnedUnpaid] = useState(checkout === 'cancelled');
+  const booking = useQuery({
+    queryKey: ['booking', Number(id)],
+    queryFn: () => api.bookings.get(Number(id)),
+    refetchInterval: (query) => (confirming && query.state.data?.status === 'quoted' ? 2000 : false),
+  });
+
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setSlow(true), 30_000);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+
+  const pay = useMutation({
+    mutationFn: async () => {
+      const { url } = await api.bookings.checkout(Number(id), checkoutPlatform);
+      return openCheckout(url);
+    },
+    onSuccess: async (result) => {
+      if (result === 'redirected') return;
+      setReturnedUnpaid(result === 'cancelled');
+      setConfirming(result === 'success');
+      await booking.refetch();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'We could not open the payment page. Please try again.'),
+  });
 
   const cancel = useMutation({
     mutationFn: () => api.bookings.cancel(Number(id)),
@@ -54,8 +83,26 @@ export default function BookingDetail() {
     if (ok) cancel.mutate();
   }
 
+  const waitingForStripe = confirming && b.status === 'quoted';
+  const cancelButton = b.can_cancel ? (
+    <Button label="Cancel booking" variant={b.can_pay ? 'secondary' : 'danger'} loading={cancel.isPending} onPress={() => void askToCancel()} />
+  ) : null;
+  const footer = b.can_pay && b.quote && !waitingForStripe ? (
+    <Column gap={space.sm}>
+      <Button
+        label={`Pay ${formatUsd(b.quote.amount_cents)}`}
+        loading={pay.isPending}
+        onPress={() => {
+          setError(null);
+          pay.mutate();
+        }}
+      />
+      {cancelButton}
+    </Column>
+  ) : waitingForStripe ? null : cancelButton;
+
   return (
-    <Screen footer={b.can_cancel ? <Button label="Cancel booking" variant="danger" loading={cancel.isPending} onPress={() => void askToCancel()} /> : null}>
+    <Screen footer={footer}>
       <Stack.Screen options={{ title: b.reference }} />
 
       <View style={{ gap: space.sm }}>
@@ -64,6 +111,23 @@ export default function BookingDetail() {
       </View>
 
       <Banner message={error} />
+
+      {waitingForStripe ? (
+        <Banner
+          tone="info"
+          message={
+            slow
+              ? 'Your payment is taking longer than usual to confirm. If you paid, this page updates by itself. You have not been charged twice.'
+              : 'Confirming your payment...'
+          }
+        />
+      ) : null}
+      {returnedUnpaid && b.status === 'quoted' && !waitingForStripe ? (
+        <Banner tone="info" message="Payment not completed. You have not been charged." />
+      ) : null}
+      {b.status === 'confirmed' && b.payment?.status === 'paid' ? (
+        <Banner tone="success" message="Paid. Your booking is confirmed and AAML is assigning a crew." />
+      ) : null}
 
       {b.status === 'requested' ? (
         <Banner tone="info" message="We're reviewing your request and will send you a price shortly." />
@@ -78,7 +142,14 @@ export default function BookingDetail() {
           <Small>Price</Small>
           <Text style={{ fontSize: 32, fontWeight: '800', color: colors.ink }}>{formatUsd(b.quote.amount_cents)}</Text>
           {b.quote.note ? <Body>{b.quote.note}</Body> : null}
-          {b.status === 'quoted' ? <Small>Online payment is coming soon. AAML will contact you to confirm this booking.</Small> : null}
+          {b.payment?.status === 'paid' && b.payment.paid_at ? <Small>Paid {formatDateTime(b.payment.paid_at)}</Small> : null}
+          {b.payment?.status === 'refunded' ? (
+            <Small>
+              Refunded{b.payment.refunded_at ? ` ${formatDateTime(b.payment.refunded_at)}` : ''}. It can take 5 to 10 business days to show on
+              your card.
+            </Small>
+          ) : null}
+          {b.can_pay ? <Small>Pay securely by card through Stripe. AAML never sees your card details.</Small> : null}
         </Card>
       ) : null}
 

@@ -117,6 +117,9 @@ export function createApiClient(options: ApiClientOptions) {
       get: (id: number) => request<Booking>('GET', `/bookings/${id}`),
       create: (input: BookingRequestInput) => request<Booking>('POST', '/bookings', input),
       cancel: (id: number, reason?: string) => request<Booking>('POST', `/bookings/${id}/cancel`, { reason }),
+      /** Returns the Stripe Checkout URL to open. "native" returns to the app through its aaml:// link. */
+      checkout: (id: number, platform: 'web' | 'native') =>
+        request<{ url: string }>('POST', `/bookings/${id}/checkout`, { platform }),
     },
   };
 }

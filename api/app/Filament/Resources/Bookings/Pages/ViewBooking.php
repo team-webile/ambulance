@@ -3,18 +3,24 @@
 namespace App\Filament\Resources\Bookings\Pages;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Exceptions\InvalidBookingTransition;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\BookingWorkflow;
+use App\Services\Payments\PaymentWorkflow;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Throwable;
 
 /**
  * @property Booking $record
@@ -22,6 +28,24 @@ use Illuminate\Support\Facades\Auth;
 class ViewBooking extends ViewRecord
 {
     protected static string $resource = BookingResource::class;
+
+    /**
+     * Everything the page shows, loaded up front (lazy loading is off outside production).
+     */
+    private const RELATIONS = [
+        'customer',
+        'quotedBy',
+        'hospital',
+        'eventCategory',
+        'selectedAddons.addon',
+        'history.actor',
+        'settledPayment.refundedBy',
+    ];
+
+    protected function resolveRecord(int|string $key): Model
+    {
+        return parent::resolveRecord($key)->load(self::RELATIONS);
+    }
 
     public function getTitle(): string
     {
@@ -34,6 +58,7 @@ class ViewBooking extends ViewRecord
             $this->quoteAction(),
             $this->declineAction(),
             $this->cancelAction(),
+            $this->refundAction(),
         ];
     }
 
@@ -100,23 +125,86 @@ class ViewBooking extends ViewRecord
             ->color('gray')
             ->outlined()
             ->visible(fn () => $this->record->status->canMoveTo(BookingStatus::Cancelled))
-            ->modalDescription(fn () => in_array($this->record->status, [BookingStatus::Confirmed, BookingStatus::Assigned, BookingStatus::InProgress], true)
-                ? 'This booking is paid. Cancelling does not refund the customer.'
-                : null)
             ->schema([
                 Textarea::make('reason')->label('Reason')->required()->maxLength(1000),
+                Toggle::make('refund')
+                    ->label(fn () => 'Refund the customer in full ('.$this->paidAmount().')')
+                    ->helperText('Turn off to cancel without a refund. You can still refund later.')
+                    ->default(true)
+                    ->visible(fn () => $this->paidPayment() !== null),
             ])
             ->modalSubmitActionLabel('Cancel booking')
-            ->action(fn (array $data) => $this->run(
-                fn (BookingWorkflow $workflow, User $admin) => $workflow->cancel($this->record, $admin, $data['reason']),
-                'Booking cancelled.',
-            ));
+            ->action(function (array $data): void {
+                $cancelled = $this->run(
+                    fn (BookingWorkflow $workflow, User $admin) => $workflow->cancel($this->record, $admin, $data['reason']),
+                    'Booking cancelled.',
+                );
+
+                if ($cancelled && ($data['refund'] ?? false) && $this->paidPayment() !== null) {
+                    $this->refundPayment();
+                }
+            });
+    }
+
+    /**
+     * For a cancelled booking that was paid and not refunded at cancellation.
+     */
+    private function refundAction(): Action
+    {
+        return Action::make('refund')
+            ->label('Refund payment')
+            ->color('danger')
+            ->outlined()
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->visible(fn () => $this->record->status === BookingStatus::Cancelled && $this->paidPayment() !== null)
+            ->requiresConfirmation()
+            ->modalDescription(fn () => 'Refund '.$this->paidAmount().' to the customer\'s card. This cannot be undone.')
+            ->modalSubmitActionLabel('Refund')
+            ->action(fn () => $this->refundPayment());
+    }
+
+    private function refundPayment(): void
+    {
+        $payment = $this->paidPayment();
+        $admin = Auth::user();
+        abort_unless($admin instanceof User, 403);
+
+        if ($payment === null) {
+            return;
+        }
+
+        try {
+            app(PaymentWorkflow::class)->refund($payment, $admin);
+        } catch (Throwable $e) {
+            report($e);
+            Notification::make()->danger()->title('Refund failed')
+                ->body('Stripe said: '.$e->getMessage().' Use "Refund payment" to try again.')
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        $this->record->refresh()->load(self::RELATIONS);
+        Notification::make()->success()->title('Payment refunded.')->body('The customer gets the money back in 5 to 10 business days.')->send();
+    }
+
+    private function paidPayment(): ?Payment
+    {
+        $payment = $this->record->settledPayment()->first();
+
+        return $payment?->status === PaymentStatus::Paid ? $payment : null;
+    }
+
+    private function paidAmount(): string
+    {
+        return '$'.number_format(($this->paidPayment()->amount_cents ?? 0) / 100, 2);
     }
 
     /**
      * @param  Closure(BookingWorkflow, User): mixed  $step
      */
-    private function run(Closure $step, string $successMessage): void
+    private function run(Closure $step, string $successMessage): bool
     {
         $admin = Auth::user();
         abort_unless($admin instanceof User, 403);
@@ -126,10 +214,12 @@ class ViewBooking extends ViewRecord
         } catch (InvalidBookingTransition $e) {
             Notification::make()->danger()->title('Not possible')->body($e->getMessage())->send();
 
-            return;
+            return false;
         }
 
-        $this->record->refresh();
+        $this->record->refresh()->load(self::RELATIONS);
         Notification::make()->success()->title($successMessage)->send();
+
+        return true;
     }
 }

@@ -5,6 +5,10 @@ namespace App\Providers;
 use App\Services\Maps\FakeMapsService;
 use App\Services\Maps\GoogleMapsService;
 use App\Services\Maps\MapsService;
+use App\Services\Payments\FakePaymentGateway;
+use App\Services\Payments\PaymentGateway;
+use App\Services\Payments\StripePaymentGateway;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +18,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use RuntimeException;
+use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,10 +39,28 @@ class AppServiceProvider extends ServiceProvider
 
             return new FakeMapsService;
         });
+
+        $this->app->singleton(PaymentGateway::class, function (): PaymentGateway {
+            $secret = config('services.stripe.secret');
+
+            if (is_string($secret) && $secret !== '') {
+                // The SDK reuses one idempotency key across its own retries.
+                return new StripePaymentGateway(new StripeClient(['api_key' => $secret, 'max_network_retries' => 2]));
+            }
+
+            if ($this->app->isProduction()) {
+                throw new RuntimeException('STRIPE_SECRET must be set in production.');
+            }
+
+            return new FakePaymentGateway;
+        });
     }
 
     public function boot(): void
     {
+        // The admin panel shows times in the business's own time zone.
+        FilamentTimezone::set(fn (): string => (string) config('app.admin_timezone'));
+
         // Catch lazy loading and silently dropped attributes during development and tests.
         Model::shouldBeStrict(! $this->app->isProduction());
 
@@ -53,6 +76,8 @@ class AppServiceProvider extends ServiceProvider
         // Address search costs money per call, so keep it to what a person typing would need.
         RateLimiter::for('places', fn (Request $request) => Limit::perMinute(60)->by((string) $request->user()?->id));
         RateLimiter::for('bookings', fn (Request $request) => Limit::perHour(20)->by((string) $request->user()?->id));
+        // Each checkout call creates a Stripe session.
+        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by((string) $request->user()?->id));
 
         // Password reset links open the customer app, not this API.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('app.frontend_url'), '/')

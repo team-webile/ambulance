@@ -60,6 +60,12 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:8081'),
 
+    // Time zone the admin panel shows dates in, for example "America/New_York". Storage stays UTC.
+    'admin_timezone' => env('ADMIN_TIMEZONE', 'UTC'),
+
+    // The customer app's link scheme (app.json "scheme"), used to return from Stripe Checkout.
+    'mobile_scheme' => env('MOBILE_APP_SCHEME', 'aaml'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

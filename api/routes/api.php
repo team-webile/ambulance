@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
+use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PlacesController;
 use App\Http\Controllers\Api\V1\ReferenceDataController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
@@ -46,4 +48,8 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
     Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
     Route::get('bookings/{booking}', [BookingController::class, 'show']);
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+    Route::post('bookings/{booking}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
 });
+
+// Signed by Stripe, checked in the controller. No user session or token.
+Route::post('webhooks/stripe', StripeWebhookController::class);

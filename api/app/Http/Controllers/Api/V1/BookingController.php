@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
-    private const RELATIONS = ['hospital', 'eventCategory', 'selectedAddons.addon'];
+    private const RELATIONS = ['hospital', 'eventCategory', 'selectedAddons.addon', 'settledPayment'];
 
     /**
      * The customer's own bookings. ?scope=active (default) or ?scope=past.

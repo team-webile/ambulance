@@ -32,6 +32,14 @@ class BookingPolicy
     }
 
     /**
+     * Only the customer who made the booking pays for it. PaymentWorkflow checks the status.
+     */
+    public function pay(User $user, Booking $booking): bool
+    {
+        return $user->role === UserRole::Customer && $booking->customer_id === $user->id;
+    }
+
+    /**
      * Quote, decline and every other staff-only step.
      */
     public function manage(User $user, Booking $booking): bool

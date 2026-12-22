@@ -117,6 +117,30 @@ class BookingInfolist
                                 ->visible(fn (Booking $record) => $record->status === BookingStatus::Cancelled),
                         ]),
 
+                    Section::make('Payment')
+                        ->visible(fn (Booking $record) => $record->quote_amount_cents !== null)
+                        ->schema([
+                            TextEntry::make('payment_state')
+                                ->label('Status')
+                                ->badge()
+                                ->state(fn (Booking $record) => BookingDisplay::paymentState($record))
+                                ->color(fn (string $state) => match ($state) {
+                                    'Paid' => 'success',
+                                    'Refunded' => 'gray',
+                                    default => 'warning',
+                                }),
+                            TextEntry::make('settledPayment.amount_cents')->label('Amount paid')->money('usd', divideBy: 100)
+                                ->visible(fn (Booking $record) => $record->settledPayment !== null),
+                            TextEntry::make('settledPayment.paid_at')->label('Paid')->dateTime('M j, Y g:i A')
+                                ->visible(fn (Booking $record) => $record->settledPayment !== null),
+                            TextEntry::make('settledPayment.refunded_at')
+                                ->label('Refunded')
+                                ->visible(fn (Booking $record) => $record->settledPayment?->refunded_at !== null)
+                                ->dateTime('M j, Y g:i A')
+                                ->suffix(fn (Booking $record) => $record->settledPayment?->refundedBy ? ' by '.$record->settledPayment->refundedBy->name : ''),
+                            TextEntry::make('settledPayment.stripe_payment_intent_id')->label('Stripe payment')->copyable()
+                                ->visible(fn (Booking $record) => $record->settledPayment !== null),
+                        ]),
                     Section::make('History')
                         ->schema([
                             RepeatableEntry::make('history')

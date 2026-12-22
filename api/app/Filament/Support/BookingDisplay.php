@@ -3,6 +3,8 @@
 namespace App\Filament\Support;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Booking;
 
 /**
  * How booking values look in the admin panel. Kept here so the enums stay free of UI code.
@@ -34,5 +36,17 @@ final class BookingDisplay
         $minutes = (int) round($seconds / 60);
 
         return $minutes < 60 ? "{$minutes} min" : intdiv($minutes, 60).' h '.($minutes % 60).' min';
+    }
+
+    /**
+     * "Paid", "Refunded", "Waiting for payment" or "Not paid".
+     */
+    public static function paymentState(Booking $booking): string
+    {
+        return match ($booking->settledPayment?->status) {
+            PaymentStatus::Paid => 'Paid',
+            PaymentStatus::Refunded => 'Refunded',
+            default => $booking->status === BookingStatus::Quoted ? 'Waiting for payment' : 'Not paid',
+        };
     }
 }

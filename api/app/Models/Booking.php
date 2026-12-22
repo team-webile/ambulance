@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Casts\AsGeoPoint;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
@@ -133,6 +135,20 @@ class Booking extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * The payment that was made for this booking (paid, or paid and later refunded), if any.
+     * Pending and failed Checkout attempts are left out.
+     *
+     * @return HasOne<Payment, $this>
+     */
+    public function settledPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->whereIn('status', [PaymentStatus::Paid->value, PaymentStatus::Refunded->value]),
+        );
     }
 
     /**

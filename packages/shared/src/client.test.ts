@@ -30,6 +30,17 @@ describe('api client', () => {
     expect((error as ApiError).fieldErrors).toEqual({ email: ['Taken'] });
   });
 
+  it('asks for a checkout URL for the given platform', async () => {
+    const fetch = vi.fn(async () => jsonResponse(200, { url: 'https://checkout.stripe.com/c/pay/cs_1' }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
+
+    await expect(api.bookings.checkout(7, 'native')).resolves.toEqual({ url: 'https://checkout.stripe.com/c/pay/cs_1' });
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.test/bookings/7/checkout',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ platform: 'native' }) }),
+    );
+  });
+
   it('reports 401 so the app can sign out', async () => {
     const onUnauthorized = vi.fn();
     const fetch = vi.fn(async () => jsonResponse(401, { message: 'Unauthenticated.' }));

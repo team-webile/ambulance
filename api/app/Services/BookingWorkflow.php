@@ -51,6 +51,14 @@ class BookingWorkflow
     }
 
     /**
+     * Called by PaymentWorkflow once Stripe confirms the payment. No user acts here.
+     */
+    public function confirmPayment(Booking $booking): Booking
+    {
+        return $this->move($booking, BookingStatus::Confirmed, null, 'Paid by card');
+    }
+
+    /**
      * Records the first status of a new booking.
      */
     public function recordCreated(Booking $booking, User $actor): void

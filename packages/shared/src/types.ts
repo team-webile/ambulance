@@ -72,6 +72,10 @@ export interface Booking {
   cancel_reason: string | null;
   cancelled_at: string | null;
   can_cancel: boolean;
+  /** True while the booking is quoted and waiting for the customer to pay. */
+  can_pay: boolean;
+  /** The payment made for this booking, if any. Open or abandoned checkouts are not included. */
+  payment?: { status: 'paid' | 'refunded'; amount_cents: number; paid_at: string | null; refunded_at: string | null } | null;
   history?: { status: BookingStatus; at: string }[];
   created_at: string | null;
 }

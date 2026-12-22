@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Models\Booking;
 use App\Models\BookingAddon;
@@ -59,6 +60,13 @@ class BookingResource extends JsonResource
             'cancel_reason' => $this->cancel_reason,
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'can_cancel' => $this->status->customerCanCancel(),
+            'can_pay' => $this->status === BookingStatus::Quoted,
+            'payment' => $this->whenLoaded('settledPayment', fn () => $this->settledPayment ? [
+                'status' => $this->settledPayment->status->value,
+                'amount_cents' => $this->settledPayment->amount_cents,
+                'paid_at' => $this->settledPayment->paid_at?->toIso8601String(),
+                'refunded_at' => $this->settledPayment->refunded_at?->toIso8601String(),
+            ] : null),
             'history' => $this->whenLoaded('history', fn () => $this->history->map(fn (StatusHistory $entry) => [
                 'status' => $entry->to_status,
                 'at' => $entry->created_at->toIso8601String(),

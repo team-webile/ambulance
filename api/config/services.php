@@ -42,4 +42,11 @@ return [
         'country' => env('GOOGLE_MAPS_COUNTRY'),
     ],
 
+    'stripe' => [
+        // Secret key (sk_test_... or sk_live_...). Without it, local development uses a simulated checkout.
+        'secret' => env('STRIPE_SECRET'),
+        // Signing secret of the webhook endpoint (whsec_...), for /api/v1/webhooks/stripe.
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
 ];

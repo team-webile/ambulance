@@ -165,7 +165,7 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 | GET | /bookings?scope=active\|past | Own bookings, 20 per page |
 | GET | /bookings/{id} | Detail with history, quote, assignments |
 | POST | /bookings/{id}/cancel | Allowed before payment |
-| POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL |
+| POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL. Body: `platform` (web or native) |
 | GET | /bookings/{id}/tracking | Latest position and ETA of each assigned ambulance |
 
 **Notifications**
@@ -210,10 +210,15 @@ The TypeScript client in `packages/shared` mirrors these endpoints with typed fu
 ## 9. Payments
 
 1. Admin enters the quote in Filament. The booking becomes `quoted` and the customer is notified.
-2. The customer taps Pay. The API creates a Stripe Checkout Session for the quoted amount in USD, with the booking id in its metadata and an idempotency key.
-3. The app opens the Checkout page (`expo-web-browser` on mobile, a redirect on web). Card details only ever go to Stripe.
-4. Stripe calls `/webhooks/stripe` with `checkout.session.completed`. Only the webhook marks the payment `paid` and moves the booking to `confirmed`. The success redirect only shows a "confirming payment" screen.
-5. Refunds: an admin action in Filament calls the Stripe refund API and records it.
+2. The customer taps Pay. The API (`POST /bookings/{id}/checkout`) creates a Stripe Checkout Session for the quoted amount in USD, with the booking id in its metadata, and records a `pending` payment. Any earlier open session for the booking is expired first, so the customer can never pay twice. If an earlier session can't be expired (it is being paid), the API answers 409 and the customer waits for the webhook.
+3. The app opens the Checkout page (`expo-web-browser` auth session on mobile, a redirect on web). Card details only ever go to Stripe. Stripe only returns to http(s) URLs, so the mobile app comes back through `GET /checkout/return/{booking}`, which redirects to `aaml://bookings/{id}?checkout=success`.
+4. Stripe calls `/webhooks/stripe` with `checkout.session.completed`. Only the webhook marks the payment `paid` and moves the booking to `confirmed`. The success redirect only shows a "confirming payment" screen, which polls until the booking is confirmed. If the booking was cancelled, or re-quoted, while the customer was in Checkout, the payment is refunded straight away.
+5. Refunds are full refunds, done by an admin in Filament: "Cancel booking" on a paid booking refunds by default, and "Refund payment" covers a cancelled booking that was not refunded at cancellation. Refunds made in the Stripe dashboard are picked up from `charge.refunded` (full refunds only). Partial refunds wait for the client's refund policy (question 2).
+6. Expired sessions (`checkout.session.expired`) mark the payment `failed`, which means "not completed".
+
+Without `STRIPE_SECRET`, local development uses a simulated checkout page (`/dev/checkout/{session}`) that completes the payment the same way the webhook does. Production refuses to start without the key.
+
+Webhook events to enable in Stripe: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`.
 
 We use the official `stripe/stripe-php` SDK directly. Laravel Cashier is built around subscriptions and saved customers, which v1 doesn't need.
 
@@ -290,7 +295,7 @@ Every notification is also stored in the database for the in-app list. Email and
 |---|---|---|
 | 1. Foundation (built) | Monorepo, Laravel app, auth, roles, migrations, seeders, CI, Filament login | Admin login on staging |
 | 2. Booking requests (built) | Customer sign up and booking flow, admin booking list and quoting | Customer creates a request on the web, admin quotes it |
-| 3. Payments | Stripe Checkout, webhook, receipts, refunds | End-to-end paid booking (test cards) |
+| 3. Payments (built) | Stripe Checkout, webhook, receipts, refunds | End-to-end paid booking (test cards) |
 | 4. Dispatch | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
 | 5. Live tracking | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
 | 6. Notifications | Push, email and in-app for every event in section 10 | Full notification set |
@@ -299,8 +304,8 @@ Every notification is also stored in the database for the in-app list. Email and
 
 ## 16. Questions for the client
 
-1. **Patient data and compliance:** which country or state is the client in, and does HIPAA (or a local equivalent) apply? This affects hosting, data retention and what patient details we collect.
-2. **Quote rules:** how long does a quote stay valid? What is the cancellation and refund policy after payment?
+1. **Patient data and compliance:** which country or state is the client in, and does HIPAA (or a local equivalent) apply? This affects hosting, data retention and what patient details we collect. It also sets the admin panel's time zone (`ADMIN_TIMEZONE`).
+2. **Quote rules:** how long does a quote stay valid? What is the cancellation and refund policy after payment? Do they need partial refunds (only full refunds are built)?
 3. **Location history:** how long should GPS history be kept?
 4. **Ambulance types:** do they need types (for example BLS / ALS) for customers to choose from, or only for internal assignment?
 5. **Accounts:** the client should own the Stripe account, Apple Developer and Google Play accounts, Google Maps billing, and the domain.

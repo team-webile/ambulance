@@ -2,6 +2,7 @@
 
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Filament\Resources\Bookings\Pages\ViewBooking;
 use App\Models\Addon;
@@ -142,4 +143,22 @@ it('re-checks the booking when the customer changed it while the page was open',
     expect($booking->fresh())
         ->status->toBe(BookingStatus::Cancelled)
         ->quote_amount_cents->toBeNull();
+});
+
+it('shows a booking with a long history', function () {
+    $booking = makeBooking($this->customer);
+    $workflow = app(BookingWorkflow::class);
+    $workflow->recordCreated($booking, $this->customer);
+    $workflow->quote($booking, $this->admin, 10000);
+    $workflow->quote($booking, $this->admin, 12000);
+    $workflow->cancel($booking, $this->customer);
+
+    Livewire::test(ViewBooking::class, ['record' => $booking->getRouteKey()])->assertOk()->assertSee('Cancelled');
+});
+
+it('shows times in the business time zone', function () {
+    config(['app.admin_timezone' => 'America/New_York']);
+    $booking = makeBooking($this->customer, ['starts_at' => '2027-03-01 15:00:00']);
+
+    Livewire::test(ViewBooking::class, ['record' => $booking->getRouteKey()])->assertSee('10:00 AM');
 });
