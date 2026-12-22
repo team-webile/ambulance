@@ -1,10 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Address, PlaceSuggestion } from '@aaml/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
-import { FieldError } from '@/components/ui';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { FieldError, inputBox, TextAction, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
-import { colors, radius, space, type } from '@/lib/theme';
+import { colors, fonts, radius, shadow, space } from '@/lib/theme';
 
 interface Props {
   label: string;
@@ -61,41 +62,34 @@ export function AddressField({ label, placeholder, value, onChange, error }: Pro
     }
   };
 
-  const inputStyle = {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: error ? colors.danger : colors.line,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    fontSize: 16,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-  } as const;
+  const box = [inputBox, error ? { borderColor: colors.danger } : null];
 
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={type.label}>{label}</Text>
+    <View style={{ gap: space.sm }}>
+      <Txt variant="label">{label}</Txt>
       {value ? (
-        <View style={[inputStyle, { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }]}>
-          <Text style={[type.body, { flex: 1 }]}>{value.address}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Change ${label.toLowerCase()}`} onPress={() => onChange(null)} hitSlop={8}>
-            <Text style={{ color: colors.brand, fontWeight: '700' }}>Change</Text>
-          </Pressable>
+        <View style={[box, { paddingVertical: space.md, gap: space.md }]}>
+          <Ionicons name="location" size={20} color={colors.brand} />
+          <Txt style={{ flex: 1 }}>{value.address}</Txt>
+          <TextAction label="Change" onPress={() => onChange(null)} />
         </View>
       ) : (
         <>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={placeholder ?? 'Start typing an address'}
-            placeholderTextColor={colors.faint}
-            accessibilityLabel={label}
-            autoCorrect={false}
-            style={inputStyle}
-          />
-          {suggestions.isFetching ? <ActivityIndicator color={colors.brand} style={{ alignSelf: 'flex-start' }} /> : null}
+          <View style={box}>
+            <Ionicons name="search" size={20} color={colors.faint} />
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={placeholder ?? 'Start typing an address'}
+              placeholderTextColor={colors.faint}
+              accessibilityLabel={label}
+              autoCorrect={false}
+              style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, paddingVertical: space.md }}
+            />
+            {suggestions.isFetching ? <ActivityIndicator color={colors.ink} /> : null}
+          </View>
           {suggestions.data?.data.length ? (
-            <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface, overflow: 'hidden' }}>
+            <View style={{ borderRadius: radius.md, backgroundColor: colors.surface, overflow: 'hidden', ...shadow.raised }}>
               {suggestions.data.data.map((suggestion, index) => (
                 <Pressable
                   key={suggestion.place_id}
@@ -103,18 +97,28 @@ export function AddressField({ label, placeholder, value, onChange, error }: Pro
                   onPress={() => void choose(suggestion)}
                   disabled={choosing !== null}
                   style={({ pressed }) => ({
-                    padding: space.md,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.md,
+                    padding: space.lg,
                     borderTopWidth: index ? 1 : 0,
                     borderTopColor: colors.line,
-                    backgroundColor: pressed ? colors.background : colors.surface,
+                    backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
                   })}>
-                  <Text style={type.label}>{suggestion.title}</Text>
-                  {suggestion.subtitle ? <Text style={type.small}>{suggestion.subtitle}</Text> : null}
+                  {choosing === suggestion.place_id ? (
+                    <ActivityIndicator color={colors.ink} />
+                  ) : (
+                    <Ionicons name="location-outline" size={20} color={colors.muted} />
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <Txt variant="label">{suggestion.title}</Txt>
+                    {suggestion.subtitle ? <Txt variant="small">{suggestion.subtitle}</Txt> : null}
+                  </View>
                 </Pressable>
               ))}
             </View>
           ) : search.length >= 2 && suggestions.isSuccess ? (
-            <Text style={type.small}>No matching addresses.</Text>
+            <Txt variant="small">No matching addresses.</Txt>
           ) : null}
         </>
       )}

@@ -1,6 +1,6 @@
 import type { BookingStatus } from '@aaml/shared';
-import { Text, View } from 'react-native';
-import { colors, radius } from '@/lib/theme';
+import { Pill } from '@/components/ui';
+import { colors } from '@/lib/theme';
 
 const tone: Record<BookingStatus, [string, string]> = {
   requested: [colors.warningSoft, colors.warning],
@@ -8,16 +8,12 @@ const tone: Record<BookingStatus, [string, string]> = {
   confirmed: [colors.successSoft, colors.success],
   assigned: [colors.successSoft, colors.success],
   in_progress: [colors.brandSoft, colors.brand],
-  completed: [colors.line, colors.muted],
-  declined: [colors.line, colors.muted],
-  cancelled: [colors.line, colors.muted],
+  completed: [colors.surfaceMuted, colors.muted],
+  declined: [colors.surfaceMuted, colors.muted],
+  cancelled: [colors.surfaceMuted, colors.muted],
 };
 
-export function StatusBadge({ status, label }: { status: BookingStatus; label: string }) {
+export function StatusBadge({ status, label, onDark }: { status: BookingStatus; label: string; onDark?: boolean }) {
   const [background, foreground] = tone[status];
-  return (
-    <View style={{ backgroundColor: background, borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10, alignSelf: 'flex-start' }}>
-      <Text style={{ color: foreground, fontSize: 13, fontWeight: '700' }}>{label}</Text>
-    </View>
-  );
+  return <Pill label={label} dot color={onDark ? colors.onInk : foreground} background={onDark ? 'rgba(255,255,255,0.12)' : background} />;
 }

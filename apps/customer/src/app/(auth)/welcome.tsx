@@ -1,42 +1,36 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Body, Button, Stack } from '@/components/ui';
+import { View } from 'react-native';
+import { Brand } from '@/components/Brand';
+import { EmergencyNote } from '@/components/EmergencyNote';
+import { Button, Screen, Tile, Txt } from '@/components/ui';
 import { colors, space } from '@/lib/theme';
 
 export default function Welcome() {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
-      <View style={{ flex: 1, padding: space.xl, justifyContent: 'space-between', width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-        <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 16,
-              backgroundColor: colors.brand,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <Text style={{ color: colors.surface, fontSize: 34, fontWeight: '800' }}>+</Text>
-          </View>
-          <Text style={{ fontSize: 34, fontWeight: '800', color: colors.ink, letterSpacing: -0.5 }}>AAML</Text>
-          <Body muted>
-            Book an ambulance for patient transport or medical cover at your event. We’ll confirm the price before you pay.
-          </Body>
-          <View style={{ backgroundColor: colors.brandSoft, borderRadius: 12, padding: space.md }}>
-            <Text style={{ color: colors.brandDark, fontSize: 15, lineHeight: 21 }}>
-              In a life-threatening emergency, call 911. This app is for planned transport and event cover.
-            </Text>
-          </View>
+    <Screen
+      footer={
+        <View style={{ gap: space.sm }}>
+          <Button label="Create an account" icon="arrow-forward" onPress={() => router.push('/sign-up')} />
+          <Button label="I already have an account" variant="secondary" onPress={() => router.push('/sign-in')} />
         </View>
-        <Stack>
-          <Button label="Create an account" onPress={() => router.push('/sign-up')} />
-          <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
-        </Stack>
+      }>
+      <View style={{ gap: space.xxl, paddingTop: space.xxl }}>
+        <Brand />
+        <View>
+          <Txt variant="display">Ambulance care,</Txt>
+          <Txt variant="display" color={colors.muted}>
+            booked in minutes.
+          </Txt>
+        </View>
+        <Txt color={colors.muted}>Patient transport or medical cover at your event. You see the price before you pay.</Txt>
       </View>
-    </SafeAreaView>
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        <Tile icon="medkit-outline" tone="peach" value="Transport" label="To or from hospital" />
+        <Tile icon="people-outline" tone="lavender" value="Events" label="Crews on site" />
+      </View>
+      <EmergencyNote />
+    </Screen>
   );
 }

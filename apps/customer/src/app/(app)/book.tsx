@@ -1,12 +1,12 @@
 import { bookingRequestSchema, formatMiles, type Address, type BookingType } from '@aaml/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 import { AddressField } from '@/components/AddressField';
 import { DateTimeField } from '@/components/DateTimeField';
-import { Banner, Button, Card, Chip, FieldError, Heading, Screen, Segmented, Small, TextField } from '@/components/ui';
+import { Banner, Button, Card, Chip, FieldError, Header, Screen, SectionTitle, Segmented, TextField, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { nextSlot } from '@/lib/dates';
 import { applyApiErrors } from '@/lib/forms';
@@ -37,10 +37,10 @@ const fieldNames = [
   'event_name', 'expected_attendees', 'patient_name', 'patient_phone', 'notes', 'addons',
 ] as const;
 
-function defaults(): FormValues {
+function defaults(type: BookingType): FormValues {
   const start = nextSlot();
   return {
-    type: 'personal',
+    type,
     pickup: null,
     destination: 'hospital',
     hospital_id: null,
@@ -91,9 +91,10 @@ function toPayload(v: FormValues) {
 
 export default function Book() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ type?: string }>();
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
-  const { control, handleSubmit, setError, clearErrors, formState } = useForm<FormValues>({ defaultValues: defaults() });
+  const { control, handleSubmit, setError, clearErrors, formState } = useForm<FormValues>({ defaultValues: defaults(params.type === 'event' ? 'event' : 'personal') });
   const [type, destination, pickup, dropoff, hospitalId] = useWatch({
     control,
     name: ['type', 'destination', 'pickup', 'dropoff', 'hospital_id'],
@@ -150,7 +151,9 @@ export default function Book() {
   });
 
   return (
-    <Screen footer={<Button label="Request a quote" onPress={submit} loading={formState.isSubmitting} />}>
+    <Screen
+      header={<Header title="Book an ambulance" />}
+      footer={<Button label="Request a quote" icon="arrow-forward" onPress={submit} loading={formState.isSubmitting} />}>
       <Controller
         control={control}
         name="type"
@@ -167,7 +170,7 @@ export default function Book() {
       />
 
       <Card>
-        <Heading>{type === 'personal' ? 'Journey' : 'Event location'}</Heading>
+        <SectionTitle title={type === 'personal' ? 'Journey' : 'Event location'} />
         <Controller
           control={control}
           name="pickup"
@@ -205,14 +208,14 @@ export default function Book() {
                 render={({ field, fieldState }) => (
                   <View style={{ gap: space.sm }}>
                     {hospitals.data?.data.length === 0 ? (
-                      <Small>No hospitals are listed yet. Choose “To an address” instead.</Small>
+                      <Txt variant="small">No hospitals are listed yet. Choose “To an address” instead.</Txt>
                     ) : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                       {hospitals.data?.data.map((h) => (
                         <Chip key={h.id} label={h.name} selected={field.value === h.id} onPress={() => field.onChange(h.id)} />
                       ))}
                     </View>
-                    {hospital ? <Small>{hospital.address}</Small> : null}
+                    {hospital ? <Txt variant="small">{hospital.address}</Txt> : null}
                     <FieldError message={fieldState.error?.message} />
                   </View>
                 )}
@@ -233,17 +236,17 @@ export default function Book() {
               />
             )}
             {estimate.data?.distance_m ? (
-              <Small>
+              <Txt variant="small">
                 About {formatMiles(estimate.data.distance_m)}
                 {estimate.data.duration_s ? `, ${Math.round(estimate.data.duration_s / 60)} min drive` : ''}
-              </Small>
+              </Txt>
             ) : null}
           </>
         ) : null}
       </Card>
 
       <Card>
-        <Heading>When</Heading>
+        <SectionTitle title="When" />
         <Controller
           control={control}
           name="starts_at"
@@ -269,13 +272,13 @@ export default function Book() {
 
       {type === 'personal' ? (
         <Card>
-          <Heading>Patient</Heading>
-          <Small>Leave blank if the patient is you.</Small>
+          <SectionTitle title="Patient" />
+          <Txt variant="small">Leave blank if the patient is you.</Txt>
           <Controller
             control={control}
             name="patient_name"
             render={({ field, fieldState }) => (
-              <TextField label="Patient name" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />
+              <TextField label="Patient name" icon="person-outline" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />
             )}
           />
           <Controller
@@ -284,6 +287,7 @@ export default function Book() {
             render={({ field, fieldState }) => (
               <TextField
                 label="Patient phone"
+                icon="call-outline"
                 value={field.value}
                 onChangeText={field.onChange}
                 error={fieldState.error?.message}
@@ -294,12 +298,12 @@ export default function Book() {
         </Card>
       ) : (
         <Card>
-          <Heading>Event</Heading>
+          <SectionTitle title="Event" />
           <Controller
             control={control}
             name="event_name"
             render={({ field, fieldState }) => (
-              <TextField label="Event name" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />
+              <TextField label="Event name" icon="sparkles-outline" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />
             )}
           />
           <Controller
@@ -307,7 +311,7 @@ export default function Book() {
             name="event_category_id"
             render={({ field, fieldState }) => (
               <View style={{ gap: space.sm }}>
-                <Small>Type of event</Small>
+                <Txt variant="label">Type of event</Txt>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                   {categories.data?.data.map((c) => (
                     <Chip key={c.id} label={c.name} selected={field.value === c.id} onPress={() => field.onChange(c.id)} />
@@ -355,7 +359,7 @@ export default function Book() {
 
       {addons.data?.data.length ? (
         <Card>
-          <Heading>Extra needs</Heading>
+          <SectionTitle title="Extra needs" />
           <Controller
             control={control}
             name="addons"
@@ -394,7 +398,7 @@ export default function Book() {
       />
 
       <Banner message={formError} />
-      <Small>You won’t be charged now. AAML reviews your request and sends you a price to confirm.</Small>
+      <Txt variant="small">You won’t be charged now. AAML reviews your request and sends you a price to confirm.</Txt>
     </Screen>
   );
 }

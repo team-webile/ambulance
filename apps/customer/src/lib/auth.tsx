@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       setUser,
       async signIn(email, password) {
-        const result = await api.auth.login({ email, password, device_name: deviceName });
+        const result = await api.auth.login({ email, password, device_name: deviceName, role: 'customer' });
         await session.save(result.token);
         setUser(result.user);
       },

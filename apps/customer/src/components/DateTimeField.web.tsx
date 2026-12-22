@@ -1,7 +1,8 @@
 import { createElement } from 'react';
-import { Text, View } from 'react-native';
-import { FieldError } from '@/components/ui';
-import { colors, radius, space, type } from '@/lib/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { View } from 'react-native';
+import { FieldError, inputBox, Txt } from '@/components/ui';
+import { colors, fonts, space } from '@/lib/theme';
 
 interface Props {
   label: string;
@@ -20,9 +21,11 @@ function toLocalInput(iso: string | undefined): string {
 
 export function DateTimeField({ label, value, onChange, error }: Props) {
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={type.label}>{label}</Text>
-      {createElement('input', {
+    <View style={{ gap: space.sm }}>
+      <Txt variant="label">{label}</Txt>
+      <View style={[inputBox, error ? { borderColor: colors.danger } : null]}>
+        <Ionicons name="calendar-outline" size={20} color={colors.faint} />
+        {createElement('input', {
         type: 'datetime-local',
         'aria-label': label,
         value: toLocalInput(value),
@@ -32,16 +35,18 @@ export function DateTimeField({ label, value, onChange, error }: Props) {
           if (event.target.value) onChange(new Date(event.target.value).toISOString());
         },
         style: {
-          minHeight: 48,
-          border: `1px solid ${error ? colors.danger : colors.line}`,
-          borderRadius: radius.md,
-          padding: `0 ${space.md}px`,
+          flex: 1,
+          minHeight: 54,
+          border: 'none',
+          outline: 'none',
+          padding: 0,
           fontSize: 16,
-          fontFamily: 'inherit',
+          fontFamily: fonts.regular,
           color: colors.ink,
-          backgroundColor: colors.surface,
+          backgroundColor: 'transparent',
         },
-      })}
+        })}
+      </View>
       <FieldError message={error} />
     </View>
   );

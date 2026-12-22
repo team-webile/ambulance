@@ -1,15 +1,17 @@
 import { ApiError, formatMiles, formatUsd } from '@aaml/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { bookingTitle } from '@/components/BookingCard';
+import { BookingRoute } from '@/components/BookingRoute';
 import { StatusBadge } from '@/components/StatusBadge';
-import { Banner, Body, Button, Card, Heading, Loading, Row, Screen, Small, Stack as Column } from '@/components/ui';
+import { Avatar, Banner, Button, Card, IconCircle, type IconName, Header, Loading, Pill, Row, Screen, SectionTitle, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { checkoutPlatform, openCheckout } from '@/lib/checkout';
 import { confirm } from '@/lib/confirm';
-import { formatDateTime } from '@/lib/dates';
-import { colors, space, type } from '@/lib/theme';
+import { dayLabel, formatDateTime, timeLabel } from '@/lib/dates';
+import { colors, space, type Tone } from '@/lib/theme';
 
 const statusNames: Record<string, string> = {
   requested: 'Request sent',
@@ -22,6 +24,20 @@ const statusNames: Record<string, string> = {
   cancelled: 'Cancelled',
 };
 
+function Fact({ icon, tone, label, value }: { icon: IconName; tone: Tone; label: string; value: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: space.sm }}>
+      <IconCircle icon={icon} tone={tone} size={52} />
+      <Txt variant="bodyStrong" style={{ textAlign: 'center' }}>
+        {value}
+      </Txt>
+      <Txt variant="small" style={{ textAlign: 'center', marginTop: -space.sm }}>
+        {label}
+      </Txt>
+    </View>
+  );
+}
+
 export default function BookingDetail() {
   const { id, checkout } = useLocalSearchParams<{ id: string; checkout?: string }>();
   const queryClient = useQueryClient();
@@ -33,7 +49,12 @@ export default function BookingDetail() {
   const booking = useQuery({
     queryKey: ['booking', Number(id)],
     queryFn: () => api.bookings.get(Number(id)),
-    refetchInterval: (query) => (confirming && query.state.data?.status === 'quoted' ? 2000 : false),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      if (confirming && status === 'quoted') return 2000;
+      // Crew progress, until live tracking and push notifications arrive.
+      return status === 'assigned' || status === 'in_progress' ? 30000 : false;
+    },
   });
 
   useEffect(() => {
@@ -65,17 +86,22 @@ export default function BookingDetail() {
     onError: (e) => setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'),
   });
 
-  if (booking.isPending) return <Loading />;
+  if (booking.isPending) {
+    return (
+      <Screen header={<Header title="Booking" />}>
+        <Loading />
+      </Screen>
+    );
+  }
   if (booking.isError) {
     return (
-      <Screen>
+      <Screen header={<Header title="Booking" />}>
         <Banner message={booking.error instanceof ApiError && booking.error.status === 404 ? 'Booking not found.' : "We couldn't load this booking."} />
       </Screen>
     );
   }
 
   const b = booking.data;
-  const destination = b.hospital?.name ?? b.dropoff?.address;
 
   async function askToCancel() {
     setError(null);
@@ -87,28 +113,51 @@ export default function BookingDetail() {
   const cancelButton = b.can_cancel ? (
     <Button label="Cancel booking" variant={b.can_pay ? 'secondary' : 'danger'} loading={cancel.isPending} onPress={() => void askToCancel()} />
   ) : null;
-  const footer = b.can_pay && b.quote && !waitingForStripe ? (
-    <Column gap={space.sm}>
-      <Button
-        label={`Pay ${formatUsd(b.quote.amount_cents)}`}
-        loading={pay.isPending}
-        onPress={() => {
-          setError(null);
-          pay.mutate();
-        }}
-      />
-      {cancelButton}
-    </Column>
-  ) : waitingForStripe ? null : cancelButton;
+  const footer =
+    b.can_pay && b.quote && !waitingForStripe ? (
+      <View style={{ gap: space.sm }}>
+        <Button
+          label={`Pay ${formatUsd(b.quote.amount_cents)}`}
+          icon="card-outline"
+          loading={pay.isPending}
+          onPress={() => {
+            setError(null);
+            pay.mutate();
+          }}
+        />
+        {cancelButton}
+      </View>
+    ) : waitingForStripe ? null : (
+      cancelButton
+    );
 
   return (
-    <Screen footer={footer}>
-      <Stack.Screen options={{ title: b.reference }} />
-
-      <View style={{ gap: space.sm }}>
-        <StatusBadge status={b.status} label={b.status_label} />
-        <Text style={type.title}>{b.type === 'event' ? (b.event?.name ?? 'Event cover') : 'Patient transport'}</Text>
-      </View>
+    <Screen header={<Header title={b.reference} />} footer={footer} onRefresh={() => void booking.refetch()} refreshing={booking.isRefetching}>
+      <Card dark style={{ gap: space.lg }}>
+        <StatusBadge status={b.status} label={b.status_label} onDark />
+        <View>
+          <Txt variant="title" color={colors.onInk}>
+            {bookingTitle(b)}
+          </Txt>
+          <Txt color={colors.onInkMuted}>
+            {dayLabel(b.starts_at)} at {timeLabel(b.starts_at)}
+            {b.ends_at ? ` to ${timeLabel(b.ends_at)}` : ''}
+          </Txt>
+        </View>
+        {b.quote ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <View>
+              <Txt variant="small" color={colors.onInkMuted}>
+                {b.payment?.status === 'paid' ? 'Paid' : b.payment?.status === 'refunded' ? 'Refunded' : 'Price'}
+              </Txt>
+              <Txt variant="display" color={colors.onInk}>
+                {formatUsd(b.quote.amount_cents)}
+              </Txt>
+            </View>
+            {b.can_pay ? <Pill label="Waiting for payment" background="rgba(255,255,255,0.12)" color={colors.onInk} /> : null}
+          </View>
+        ) : null}
+      </Card>
 
       <Banner message={error} />
 
@@ -130,43 +179,74 @@ export default function BookingDetail() {
       ) : null}
 
       {b.status === 'requested' ? (
-        <Banner tone="info" message="We're reviewing your request and will send you a price shortly." />
+        <Banner tone="warning" message="We're reviewing your request and will send you a price shortly." />
       ) : null}
       {b.status === 'declined' ? (
         <Banner message={`AAML can't take this booking${b.decline_reason ? `: ${b.decline_reason}` : '.'}`} />
       ) : null}
       {b.status === 'cancelled' && b.cancel_reason ? <Banner tone="info" message={`Cancelled: ${b.cancel_reason}`} /> : null}
 
-      {b.quote ? (
-        <Card style={{ borderColor: b.status === 'quoted' ? colors.brand : colors.line }}>
-          <Small>Price</Small>
-          <Text style={{ fontSize: 32, fontWeight: '800', color: colors.ink }}>{formatUsd(b.quote.amount_cents)}</Text>
-          {b.quote.note ? <Body>{b.quote.note}</Body> : null}
-          {b.payment?.status === 'paid' && b.payment.paid_at ? <Small>Paid {formatDateTime(b.payment.paid_at)}</Small> : null}
+      {b.quote && (b.quote.note || b.can_pay || b.payment) ? (
+        <Card>
+          <SectionTitle title="Your quote" />
+          {b.quote.note ? <Txt>{b.quote.note}</Txt> : null}
+          {b.payment?.status === 'paid' && b.payment.paid_at ? <Txt variant="small">Paid {formatDateTime(b.payment.paid_at)}</Txt> : null}
           {b.payment?.status === 'refunded' ? (
-            <Small>
+            <Txt variant="small">
               Refunded{b.payment.refunded_at ? ` ${formatDateTime(b.payment.refunded_at)}` : ''}. It can take 5 to 10 business days to show on
               your card.
-            </Small>
+            </Txt>
           ) : null}
-          {b.can_pay ? <Small>Pay securely by card through Stripe. AAML never sees your card details.</Small> : null}
+          {b.can_pay ? <Txt variant="small">Pay securely by card through Stripe. AAML never sees your card details.</Txt> : null}
+        </Card>
+      ) : null}
+
+      {b.crew?.length ? (
+        <Card>
+          <SectionTitle title={b.crew.length === 1 ? 'Your crew' : 'Your crews'} />
+          {b.crew.map((crew) => (
+            <View key={crew.call_sign} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Avatar name={crew.driver_name} size={44} tone="mint" />
+              <View style={{ flex: 1 }}>
+                <Txt variant="bodyStrong">{crew.driver_name}</Txt>
+                <Txt variant="small">Ambulance {crew.call_sign}</Txt>
+              </View>
+              <Pill
+                label={crew.status_label}
+                dot
+                color={crew.status === 'completed' ? colors.muted : colors.success}
+                background={crew.status === 'completed' ? colors.surfaceMuted : colors.successSoft}
+              />
+            </View>
+          ))}
         </Card>
       ) : null}
 
       <Card>
-        <Heading>Details</Heading>
+        <SectionTitle title={b.type === 'event' ? 'Location' : 'Route'} />
+        <BookingRoute booking={b} />
+      </Card>
+
+      {b.distance_m || b.type === 'event' ? (
+        <View style={{ flexDirection: 'row', gap: space.md }}>
+          {b.distance_m ? <Fact icon="navigate-outline" tone="mint" label="Distance" value={formatMiles(b.distance_m)} /> : null}
+          {b.type === 'event' ? (
+            <>
+              <Fact icon="car-outline" tone="peach" label="Ambulances" value={String(b.ambulance_count)} />
+              {b.event?.expected_attendees ? (
+                <Fact icon="people-outline" tone="lavender" label="Guests" value={String(b.event.expected_attendees)} />
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Card>
+        <SectionTitle title="Details" />
         <Row label={b.type === 'event' ? 'Starts' : 'Pick-up time'} value={formatDateTime(b.starts_at)} />
         {b.ends_at ? <Row label="Ends" value={formatDateTime(b.ends_at)} /> : null}
-        <Row label={b.type === 'event' ? 'Venue' : 'From'} value={b.pickup.address} />
-        {destination ? <Row label="To" value={destination} /> : null}
-        {b.distance_m ? <Row label="Distance" value={formatMiles(b.distance_m)} /> : null}
-        {b.type === 'event' ? (
-          <>
-            <Row label="Ambulances" value={String(b.ambulance_count)} />
-            {b.event?.category ? <Row label="Event type" value={b.event.category.name} /> : null}
-            {b.event?.expected_attendees ? <Row label="Expected guests" value={String(b.event.expected_attendees)} /> : null}
-          </>
-        ) : b.patient?.name ? (
+        {b.event?.category ? <Row label="Event type" value={b.event.category.name} /> : null}
+        {b.type === 'personal' && b.patient?.name ? (
           <Row label="Patient" value={[b.patient.name, b.patient.phone].filter(Boolean).join(', ')} />
         ) : null}
         {b.addons?.length ? <Row label="Extra needs" value={b.addons.map((a) => a.name).join(', ')} /> : null}
@@ -175,18 +255,21 @@ export default function BookingDetail() {
 
       {b.history?.length ? (
         <Card>
-          <Heading>Timeline</Heading>
-          {b.history.map((entry, index) => (
-            <View key={`${entry.status}-${index}`} style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: index === b.history!.length - 1 ? colors.brand : colors.line }} />
-              <Text style={[type.body, { flex: 1 }]}>{statusNames[entry.status] ?? entry.status}</Text>
-              <Small>{formatDateTime(entry.at)}</Small>
-            </View>
-          ))}
+          <SectionTitle title="Timeline" />
+          {b.history.map((entry, index) => {
+            const latest = index === b.history!.length - 1;
+            return (
+              <View key={`${entry.status}-${index}`} style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: latest ? colors.brand : colors.line }} />
+                <Txt variant={latest ? 'bodyStrong' : 'body'} style={{ flex: 1 }}>
+                  {statusNames[entry.status] ?? entry.status}
+                </Txt>
+                <Txt variant="small">{formatDateTime(entry.at)}</Txt>
+              </View>
+            );
+          })}
         </Card>
       ) : null}
-
-      <Small>Booking reference {b.reference}</Small>
     </Screen>
   );
 }

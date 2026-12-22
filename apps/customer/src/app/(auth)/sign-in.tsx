@@ -1,14 +1,16 @@
 import { loginSchema, type LoginInput } from '@aaml/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Banner, Button, Screen, TextField } from '@/components/ui';
+import { View } from 'react-native';
+import { Banner, Button, Header, Screen, TextAction, TextField, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { applyApiErrors } from '@/lib/forms';
-import { colors } from '@/lib/theme';
+import { colors, space } from '@/lib/theme';
 
 export default function SignIn() {
+  const router = useRouter();
   const { signIn } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
   const { control, handleSubmit, setError, formState } = useForm<LoginInput>({
@@ -26,7 +28,13 @@ export default function SignIn() {
   });
 
   return (
-    <Screen footer={<Button label="Sign in" onPress={submit} loading={formState.isSubmitting} />}>
+    <Screen header={<Header title="Sign in" />} footer={<Button label="Sign in" icon="arrow-forward" onPress={submit} loading={formState.isSubmitting} />}>
+      <View>
+        <Txt variant="display">Welcome</Txt>
+        <Txt variant="display" color={colors.muted}>
+          back.
+        </Txt>
+      </View>
       <Banner message={formError} />
       <Controller
         control={control}
@@ -34,6 +42,8 @@ export default function SignIn() {
         render={({ field, fieldState }) => (
           <TextField
             label="Email"
+            icon="mail-outline"
+            placeholder="you@example.com"
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -51,6 +61,8 @@ export default function SignIn() {
         render={({ field, fieldState }) => (
           <TextField
             label="Password"
+            icon="lock-closed-outline"
+            placeholder="Your password"
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -62,9 +74,9 @@ export default function SignIn() {
           />
         )}
       />
-      <Link href="/forgot-password" style={{ color: colors.brand, fontWeight: '600', fontSize: 15 }}>
-        Forgot your password?
-      </Link>
+      <View style={{ alignItems: 'flex-start', marginTop: -space.xs }}>
+        <TextAction label="Forgot your password?" onPress={() => router.push('/forgot-password')} />
+      </View>
     </Screen>
   );
 }

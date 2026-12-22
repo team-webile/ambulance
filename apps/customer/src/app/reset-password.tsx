@@ -3,7 +3,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Banner, Button, Screen, TextField } from '@/components/ui';
+import { Banner, Button, Header, Screen, TextField, Txt } from '@/components/ui';
+import { View } from 'react-native';
+import { colors } from '@/lib/theme';
 import { api } from '@/lib/api';
 import { applyApiErrors } from '@/lib/forms';
 
@@ -36,14 +38,22 @@ export default function ResetPassword() {
 
   if (done) {
     return (
-      <Screen footer={<Button label="Go to sign in" onPress={() => router.replace('/sign-in')} />}>
+      <Screen header={<Header title="Reset password" back={false} />} footer={<Button label="Go to sign in" icon="arrow-forward" onPress={() => router.replace('/sign-in')} />}>
         <Banner tone="success" message="Your password has been changed. Sign in with your new password." />
       </Screen>
     );
   }
 
   return (
-    <Screen footer={<Button label="Save new password" onPress={submit} loading={formState.isSubmitting} disabled={!token} />}>
+    <Screen
+      header={<Header title="Reset password" back={false} />}
+      footer={<Button label="Save new password" icon="checkmark" onPress={submit} loading={formState.isSubmitting} disabled={!token} />}>
+      <View>
+        <Txt variant="display">Choose a new</Txt>
+        <Txt variant="display" color={colors.muted}>
+          password.
+        </Txt>
+      </View>
       <Banner message={formError} />
       {(['password', 'password_confirmation'] as const).map((name) => (
         <Controller
@@ -53,6 +63,7 @@ export default function ResetPassword() {
           render={({ field, fieldState }) => (
             <TextField
               label={name === 'password' ? 'New password' : 'Confirm new password'}
+              icon="lock-closed-outline"
               value={field.value}
               onChangeText={field.onChange}
               error={fieldState.error?.message}

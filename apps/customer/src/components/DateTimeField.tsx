@@ -1,9 +1,10 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
-import { FieldError } from '@/components/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Platform, Pressable, View } from 'react-native';
+import { FieldError, inputBox, Txt } from '@/components/ui';
 import { formatDateTime } from '@/lib/dates';
-import { colors, radius, space, type } from '@/lib/theme';
+import { colors, space } from '@/lib/theme';
 
 interface Props {
   label: string;
@@ -30,22 +31,18 @@ export function DateTimeField({ label, value, onChange, error }: Props) {
   };
 
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={type.label}>{label}</Text>
+    <View style={{ gap: space.sm }}>
+      <Txt variant="label">{label}</Txt>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value ? formatDateTime(value) : 'not set'}`}
         onPress={() => setMode(mode ? null : 'date')}
-        style={{
-          minHeight: 48,
-          justifyContent: 'center',
-          borderWidth: 1,
-          borderColor: error ? colors.danger : colors.line,
-          borderRadius: radius.md,
-          paddingHorizontal: space.md,
-          backgroundColor: colors.surface,
-        }}>
-        <Text style={[type.body, !value && { color: colors.faint }]}>{value ? formatDateTime(value) : 'Choose date and time'}</Text>
+        style={[inputBox, error ? { borderColor: colors.danger } : null]}>
+        <Ionicons name="calendar-outline" size={20} color={colors.faint} />
+        <Txt style={{ flex: 1 }} color={value ? colors.ink : colors.faint}>
+          {value ? formatDateTime(value) : 'Choose date and time'}
+        </Txt>
+        <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
       {mode ? (
         <DateTimePicker
