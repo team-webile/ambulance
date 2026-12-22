@@ -309,7 +309,7 @@ How it is built:
 - **Production:** after approval, with Stripe live mode.
 - **App builds:** EAS Build (`eas.json` in each app: `preview` for internal testers, `production` for TestFlight and the Play internal track). EAS Update can be added once the apps have EAS project ids.
 
-Server processes, environment variables, the Stripe webhook, backups and the app release steps are in `docs/DEPLOY.md`.
+Server processes, environment variables, the Stripe webhook, backups and the app release steps are in `docs/DEPLOY.md`. The go-live runbook (client prerequisites, production setup, store submission, launch-day checks, rollback) is `docs/LAUNCH.md`, and draft store text with the App Privacy and Data safety answers is `docs/STORE_LISTINGS.md`.
 
 ## 15. Build phases
 
@@ -322,7 +322,7 @@ Server processes, environment variables, the Stripe webhook, backups and the app
 | 5. Live tracking (built) | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
 | 6. Notifications (built) | Push, email and in-app for every event in section 10 | Full notification set |
 | 7. Certification (in progress) | Polish, accessibility pass, staging hardening, TestFlight and Play internal builds | Complete product for sign-off |
-| 8. Launch | Production setup, store listings, public release | Live product |
+| 8. Launch (prepared) | Production setup, store listings, public release | Live product |
 
 ## 16. Questions for the client
 
@@ -332,7 +332,7 @@ Server processes, environment variables, the Stripe webhook, backups and the app
 4. **Ambulance types:** do they need types (for example BLS / ALS) for customers to choose from, or only for internal assignment?
 5. **Accounts:** the client should own the Stripe account, Apple Developer and Google Play accounts, Google Maps billing, and the domain.
 6. **Hosting:** Laravel Cloud, or Forge with a VPS (DigitalOcean, AWS or similar)?
-7. **Brand:** final logo, colours, app names ("AAML" and "AAML Crew"?), terms and privacy text.
+7. **Brand:** final logo, colours, app names ("AAML" and "AAML Crew"?), terms and privacy text. The app icons are interim "AAML" wordmarks. The in-app and admin logo is a white cross on red, close to protected emblems (Red Cross, Swiss cross) that app stores can reject, so the final logo should avoid a plain cross.
 8. **Patient not transported:** on a patient transport, a crew must go through "Transporting" before completing. Should a crew be able to complete from "On scene" when the patient isn't taken (refusal, treated on site)?
 9. **Quote expiry:** quotes stay payable for 48 hours by default (Settings page). After that the customer can't pay and the admin sends a new quote. Should expired quotes also cancel themselves after a while?
 10. **App ids:** the bundle ids `com.aaml.app` (AAML) and `com.aaml.crew` (AAML Crew) are placeholders. They are permanent once the apps are in the stores, so the client should confirm them (usually their domain reversed).

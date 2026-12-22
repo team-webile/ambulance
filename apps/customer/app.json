@@ -56,7 +56,8 @@
       "output": "single",
       "name": "AAML",
       "shortName": "AAML",
-      "themeColor": "#B3122E"
+      "themeColor": "#F2F3EF",
+      "backgroundColor": "#F2F3EF"
     },
     "plugins": [
       "expo-router",
