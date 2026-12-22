@@ -158,6 +158,7 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 
 **Reference data**
 | GET | /addons, /event-categories, /hospitals | customer |
+| GET | /app-info | public: company name, contact email and phone, terms and privacy text (admin Settings page) |
 
 **Address search** (proxied to Google Places and Routes, so no key ships in the apps; 60 requests a minute per user)
 | GET | /places/autocomplete?input=&session= | customer |
@@ -171,7 +172,7 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 | GET | /bookings?scope=active\|past | Own bookings, 20 per page |
 | GET | /bookings/{id} | Detail with history, quote and crews (call sign, driver's first name, status) |
 | POST | /bookings/{id}/cancel | Allowed before payment |
-| POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL. Body: `platform` (web or native) |
+| POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL. Body: `platform` (web or native). 409 once the quote has expired |
 | GET | /bookings/{id}/tracking | Each crew's latest position and ETA. Position only while the crew is on the job |
 
 **Notifications**
@@ -294,6 +295,9 @@ How it is built:
 - Rate limits on login, register, password reset and location upload.
 - Sensitive patient fields are encrypted at rest with Laravel's encrypted casts. We collect only what the crew needs.
 - Secrets live only in environment variables. Nothing secret is committed.
+- Security headers on every response (nosniff, frame options, referrer policy, HSTS over https). Staging and production force https links, refuse to boot without Google Maps and Stripe keys, and `php artisan aaml:check-deploy` fails a deploy that is unsafe (debug on, http URLs, local Reverb keys, a test Stripe key in production).
+- The apps sign a user out only when the API rejects their token (401). With no signal they keep the session and offer a retry.
+- Accessibility: every control has a role and label, screen titles are headings, selected and busy states are announced, errors are live regions, text follows the phone's size (capped so layouts hold) and text colours meet WCAG AA contrast.
 - **Backend checks:** Pest feature tests for every endpoint, unit tests for the state machine, webhook tests with Stripe fixtures, Larastan (static analysis) and Pint (formatting).
 - **App checks:** TypeScript strict mode, ESLint, and tests for the shared API client and the booking form validation.
 - **CI:** GitHub Actions runs all of the above on every push.
@@ -303,7 +307,9 @@ How it is built:
 - **Local:** Docker Compose with PostgreSQL (PostGIS image), Redis, Reverb, a queue worker and Mailpit. Stripe test mode with `stripe listen` for webhooks.
 - **Staging:** used for client certification, with Stripe test mode.
 - **Production:** after approval, with Stripe live mode.
-- **App builds:** EAS Build, with EAS Update for over-the-air fixes.
+- **App builds:** EAS Build (`eas.json` in each app: `preview` for internal testers, `production` for TestFlight and the Play internal track). EAS Update can be added once the apps have EAS project ids.
+
+Server processes, environment variables, the Stripe webhook, backups and the app release steps are in `docs/DEPLOY.md`.
 
 ## 15. Build phases
 
@@ -315,7 +321,7 @@ How it is built:
 | 4. Dispatch (built) | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
 | 5. Live tracking (built) | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
 | 6. Notifications (built) | Push, email and in-app for every event in section 10 | Full notification set |
-| 7. Certification | Polish, accessibility pass, staging hardening, TestFlight and Play internal builds | Complete product for sign-off |
+| 7. Certification (in progress) | Polish, accessibility pass, staging hardening, TestFlight and Play internal builds | Complete product for sign-off |
 | 8. Launch | Production setup, store listings, public release | Live product |
 
 ## 16. Questions for the client
@@ -328,3 +334,6 @@ How it is built:
 6. **Hosting:** Laravel Cloud, or Forge with a VPS (DigitalOcean, AWS or similar)?
 7. **Brand:** final logo, colours, app names ("AAML" and "AAML Crew"?), terms and privacy text.
 8. **Patient not transported:** on a patient transport, a crew must go through "Transporting" before completing. Should a crew be able to complete from "On scene" when the patient isn't taken (refusal, treated on site)?
+9. **Quote expiry:** quotes stay payable for 48 hours by default (Settings page). After that the customer can't pay and the admin sends a new quote. Should expired quotes also cancel themselves after a while?
+10. **App ids:** the bundle ids `com.aaml.app` (AAML) and `com.aaml.crew` (AAML Crew) are placeholders. They are permanent once the apps are in the stores, so the client should confirm them (usually their domain reversed).
+11. **Expo account:** the client should own the Expo account the apps are built from (EAS Build, push credentials, store submission).

@@ -30,6 +30,20 @@ class Payment extends Model
     }
 
     /**
+     * Link to the payment in the Stripe dashboard (test or live, from the secret key), or null before it is paid.
+     */
+    public function stripeDashboardUrl(): ?string
+    {
+        if ($this->stripe_payment_intent_id === null || ! str_starts_with($this->stripe_payment_intent_id, 'pi_')) {
+            return null;
+        }
+
+        $mode = str_contains((string) config('services.stripe.secret'), '_live_') ? '' : 'test/';
+
+        return "https://dashboard.stripe.com/{$mode}payments/{$this->stripe_payment_intent_id}";
+    }
+
+    /**
      * @return BelongsTo<Booking, $this>
      */
     public function booking(): BelongsTo

@@ -176,6 +176,9 @@ export default function BookingDetail() {
           }
         />
       ) : null}
+      {b.status === 'quoted' && b.quote?.expired ? (
+        <Banner tone="warning" message="This quote has expired. AAML will send you a new price, or you can contact us." />
+      ) : null}
       {returnedUnpaid && b.status === 'quoted' && !waitingForStripe ? (
         <Banner tone="info" message="Payment not completed. You have not been charged." />
       ) : null}
@@ -202,6 +205,7 @@ export default function BookingDetail() {
               your card.
             </Txt>
           ) : null}
+          {b.can_pay && b.quote.expires_at ? <Txt variant="small">Valid until {formatDateTime(b.quote.expires_at)}.</Txt> : null}
           {b.can_pay ? <Txt variant="small">Pay securely by card through Stripe. AAML never sees your card details.</Txt> : null}
         </Card>
       ) : null}

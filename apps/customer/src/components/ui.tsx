@@ -13,6 +13,7 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
@@ -68,16 +69,21 @@ export function Txt({
   variant = 'body',
   color,
   style,
-  numberOfLines,
-}: {
+  ...text
+}: Omit<TextProps, 'style'> & {
   children: ReactNode;
   variant?: TextVariant;
   color?: string;
   style?: StyleProp<TextStyle>;
-  numberOfLines?: number;
 }) {
   return (
-    <Text numberOfLines={numberOfLines} style={[type[variant], color ? { color } : null, style]}>
+    <Text
+      // Titles are headings for screen readers.
+      accessibilityRole={variant === 'display' || variant === 'title' ? 'header' : undefined}
+      // Follow the phone's text size, up to a point where the layouts still hold.
+      maxFontSizeMultiplier={variant === 'display' || variant === 'value' ? 1.3 : 1.6}
+      {...text}
+      style={[type[variant], color ? { color } : null, style]}>
       {children}
     </Text>
   );
@@ -270,6 +276,7 @@ export function TextField({
         <TextInput
           placeholderTextColor={colors.faint}
           accessibilityLabel={label}
+          maxFontSizeMultiplier={1.6}
           {...input}
           style={[styles.inputText, input.multiline && { minHeight: 96, textAlignVertical: 'top' }]}
         />
@@ -280,7 +287,11 @@ export function TextField({
 }
 
 export function FieldError({ message }: { message?: string | undefined }) {
-  return message ? <Txt variant="small" color={colors.danger}>{message}</Txt> : null;
+  return message ? (
+    <Txt variant="small" color={colors.danger} accessibilityLiveRegion="polite">
+      {message}
+    </Txt>
+  ) : null;
 }
 
 export function Banner({ message, tone = 'danger' }: { message: string | null | undefined; tone?: 'danger' | 'info' | 'success' | 'warning' }) {
@@ -292,7 +303,7 @@ export function Banner({ message, tone = 'danger' }: { message: string | null | 
     warning: [colors.warningSoft, colors.warning, 'time'],
   }[tone] as [string, string, IconName];
   return (
-    <View accessibilityRole="alert" style={[styles.banner, { backgroundColor: background }]}>
+    <View accessibilityRole="alert" accessibilityLiveRegion={tone === 'danger' ? 'assertive' : 'polite'} style={[styles.banner, { backgroundColor: background }]}>
       <Ionicons name={icon} size={20} color={foreground} />
       <Txt variant="label" color={foreground} style={{ flex: 1 }}>
         {message}
@@ -450,6 +461,43 @@ export function Row({ label, value }: { label: string; value: ReactNode }) {
         {value}
       </Txt>
     </View>
+  );
+}
+
+/** A tappable row in a menu card: icon, label, optional hint, chevron. */
+export function MenuRow({
+  icon,
+  tone = 'lavender',
+  label,
+  hint,
+  onPress,
+  external,
+}: {
+  icon: IconName;
+  tone?: Tone;
+  label: string;
+  hint?: string | undefined;
+  onPress: () => void;
+  /** Opens outside the app (mail, phone, browser). */
+  external?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={external ? 'link' : 'button'}
+      accessibilityLabel={hint ? `${label}, ${hint}` : label}
+      onPress={onPress}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }, pressed && { opacity: 0.6 }]}>
+      <IconCircle icon={icon} tone={tone} />
+      <View style={{ flex: 1 }}>
+        <Txt variant="bodyStrong">{label}</Txt>
+        {hint ? (
+          <Txt variant="small" numberOfLines={1}>
+            {hint}
+          </Txt>
+        ) : null}
+      </View>
+      <Ionicons name={external ? 'open-outline' : 'chevron-forward'} size={18} color={colors.faint} />
+    </Pressable>
   );
 }
 

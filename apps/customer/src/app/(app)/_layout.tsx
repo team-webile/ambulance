@@ -31,6 +31,8 @@ export default function AppLayout() {
       <Stack.Screen name="book" options={{ presentation: 'modal' }} />
       <Stack.Screen name="bookings/[id]" />
       <Stack.Screen name="notifications" />
+      <Stack.Screen name="account/edit" />
+      <Stack.Screen name="account/password" />
     </Stack>
   );
 }

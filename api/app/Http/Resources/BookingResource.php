@@ -30,7 +30,7 @@ class BookingResource extends JsonResource
             'reference' => $this->reference,
             'type' => $this->type->value,
             'status' => $this->status->value,
-            'status_label' => $this->status->label(),
+            'status_label' => $this->status === BookingStatus::Quoted && $this->quoteHasExpired() ? 'Quote expired' : $this->status->label(),
             'pickup' => ['address' => $this->pickup_address, ...$this->pickup_location->toArray()],
             'dropoff' => $this->dropoff_location
                 ? ['address' => $this->dropoff_address, ...$this->dropoff_location->toArray()]
@@ -58,12 +58,14 @@ class BookingResource extends JsonResource
                 'currency' => 'usd',
                 'note' => $this->quote_note,
                 'quoted_at' => $this->quoted_at?->toIso8601String(),
+                'expires_at' => $this->quote_expires_at?->toIso8601String(),
+                'expired' => $this->status === BookingStatus::Quoted && $this->quoteHasExpired(),
             ],
             'decline_reason' => $this->decline_reason,
             'cancel_reason' => $this->cancel_reason,
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'can_cancel' => $this->status->customerCanCancel(),
-            'can_pay' => $this->status === BookingStatus::Quoted,
+            'can_pay' => $this->status === BookingStatus::Quoted && ! $this->quoteHasExpired(),
             'payment' => $this->whenLoaded('settledPayment', fn () => $this->settledPayment ? [
                 'status' => $this->settledPayment->status->value,
                 'amount_cents' => $this->settledPayment->amount_cents,

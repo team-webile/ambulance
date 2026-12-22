@@ -33,6 +33,15 @@ class QuoteReady extends AppNotification
     {
         $mail = parent::mail($user);
 
-        return $this->booking->quote_note ? $mail->line('Note from AAML: '.$this->booking->quote_note) : $mail;
+        if ($this->booking->quote_note) {
+            $mail->line('Note from AAML: '.$this->booking->quote_note);
+        }
+
+        if ($this->booking->quote_expires_at) {
+            $until = $this->booking->quote_expires_at->timezone((string) config('app.admin_timezone'))->format('D j M \a\t g:i A');
+            $mail->line("This price is valid until {$until}.");
+        }
+
+        return $mail;
     }
 }

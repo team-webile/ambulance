@@ -1,5 +1,6 @@
 import { registerSchema, type RegisterInput } from '@aaml/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, type Path } from 'react-hook-form';
 import { View, type TextInputProps } from 'react-native';
@@ -17,6 +18,7 @@ const fields: { name: Path<RegisterInput>; label: string; icon: IconName; props:
 ];
 
 export default function SignUp() {
+  const router = useRouter();
   const { signUp } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
   const { control, handleSubmit, setError, formState } = useForm<RegisterInput>({
@@ -61,7 +63,17 @@ export default function SignUp() {
           )}
         />
       ))}
-      <Txt variant="small">By creating an account you agree to AAML’s terms and privacy policy.</Txt>
+      <Txt variant="small">
+        By creating an account you agree to AAML’s{' '}
+        <Txt variant="small" color={colors.ink} style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/legal/terms')}>
+          terms of service
+        </Txt>{' '}
+        and{' '}
+        <Txt variant="small" color={colors.ink} style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/legal/privacy')}>
+          privacy policy
+        </Txt>
+        .
+      </Txt>
     </Screen>
   );
 }

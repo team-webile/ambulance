@@ -9,21 +9,26 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { colors } from '@/lib/theme';
 
 function RootStack() {
-  const { loading, user } = useAuth();
+  const { loading, unreachable, user } = useAuth();
 
   if (loading) return <Loading />;
-
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       {/* Signed in: the app. Signed out: welcome and sign-in screens. Expo Router redirects between them. */}
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!user}>
+      <Stack.Protected guard={!user && !unreachable}>
         <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      {/* The stored token couldn't be checked (no signal or a server error): still signed in, retry from here. */}
+      <Stack.Protected guard={unreachable}>
+        <Stack.Screen name="offline" />
       </Stack.Protected>
       {/* Opened from the password reset email, whether or not someone is signed in. */}
       <Stack.Screen name="reset-password" />
+      {/* Terms and privacy: linked from sign-up and the account screen. */}
+      <Stack.Screen name="legal/[doc]" />
     </Stack>
   );
 }

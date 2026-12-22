@@ -1,5 +1,6 @@
 import type { BookingRequestInput } from './booking';
 import type {
+  AppInfo,
   Addon,
   AuthResponse,
   AssignmentStatus,
@@ -104,6 +105,7 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>('POST', '/me/device-tokens', { token, platform }),
       unregisterDevice: (token: string) => request<void>('DELETE', `/me/device-tokens/${encodeURIComponent(token)}`),
     },
+    appInfo: () => request<AppInfo>('GET', '/app-info'),
     lists: {
       addons: () => request<ListResponse<Addon>>('GET', '/addons'),
       eventCategories: () => request<ListResponse<EventCategory>>('GET', '/event-categories'),

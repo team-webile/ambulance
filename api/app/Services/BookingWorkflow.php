@@ -8,6 +8,7 @@ use App\Events\BookingStatusChanged;
 use App\Exceptions\InvalidBookingTransition;
 use App\Models\Booking;
 use App\Models\User;
+use App\Support\AppSettings;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +29,8 @@ class BookingWorkflow
             $booking->quote_note = $note;
             $booking->quoted_at = now();
             $booking->quoted_by = $admin->id;
+            $hours = AppSettings::quoteExpiryHours();
+            $booking->quote_expires_at = $hours > 0 ? now()->addHours($hours) : null;
         });
     }
 

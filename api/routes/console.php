@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Deletes old GPS history (AssignmentLocation::prunable).
 Schedule::command('model:prune')->daily();
+// Failed queue jobs older than 30 days, and expired password reset tokens.
+Schedule::command('queue:prune-failed --hours=720')->daily();
+Schedule::command('auth:clear-resets')->everyFifteenMinutes();

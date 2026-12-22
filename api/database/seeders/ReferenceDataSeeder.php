@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Addon;
 use App\Models\EventCategory;
 use App\Models\Setting;
+use App\Support\AppSettings;
 use Illuminate\Database\Seeder;
 
 /**
@@ -32,13 +33,7 @@ class ReferenceDataSeeder extends Seeder
             EventCategory::query()->firstOrCreate(['name' => $name], ['sort_order' => $order]);
         }
 
-        foreach ([
-            'company_name' => 'AAML',
-            'contact_email' => null,
-            'quote_expiry_hours' => 48,
-            'terms_text' => null,
-            'privacy_text' => null,
-        ] as $key => $value) {
+        foreach (AppSettings::DEFAULTS as $key => $value) {
             if (Setting::query()->find($key) === null) {
                 Setting::put($key, $value);
             }

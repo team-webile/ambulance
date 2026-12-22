@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { Avatar, Button, Card, IconCircle, type IconName, PageTitle, Pill, Screen, Txt } from '@/components/ui';
+import { Avatar, Button, Card, IconCircle, type IconName, MenuRow, PageTitle, Pill, Screen, SectionTitle, Txt } from '@/components/ui';
+import { openEmail, openPhone, useAppInfo } from '@/lib/appInfo';
 import { useAuth } from '@/lib/auth';
 import { colors, space, type Tone } from '@/lib/theme';
 
@@ -18,7 +20,9 @@ function Detail({ icon, tone, label, value }: { icon: IconName; tone: Tone; labe
 }
 
 export default function Profile() {
+  const router = useRouter();
   const { user, signOut } = useAuth();
+  const info = useAppInfo().data;
 
   if (!user) return null;
 
@@ -41,8 +45,22 @@ export default function Profile() {
         <Detail icon="call-outline" tone="mint" label="Phone" value={user.phone ?? 'Not set'} />
         <Detail icon="shield-checkmark-outline" tone="peach" label="Role" value="AAML crew" />
       </Card>
+      <Card style={{ gap: space.md }}>
+        <MenuRow icon="lock-closed-outline" tone="mint" label="Change password" onPress={() => router.push('/account/password')} />
+      </Card>
+      <Card style={{ gap: space.md }}>
+        <SectionTitle title="Help" />
+        {info?.contact_phone ? (
+          <MenuRow icon="call-outline" tone="mint" label="Call dispatch" hint={info.contact_phone} external onPress={() => openPhone(info.contact_phone!)} />
+        ) : null}
+        {info?.contact_email ? (
+          <MenuRow icon="mail-outline" tone="lavender" label="Email dispatch" hint={info.contact_email} external onPress={() => openEmail(info.contact_email!)} />
+        ) : null}
+        <MenuRow icon="document-text-outline" tone="lime" label="Terms of service" onPress={() => router.push('/legal/terms')} />
+        <MenuRow icon="shield-checkmark-outline" tone="peach" label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
+      </Card>
       <Txt variant="small" style={{ textAlign: 'center' }}>
-        To change your details or password, contact dispatch.
+        To change your name, email or phone, contact dispatch.
       </Txt>
       <Button label="Sign out" icon="log-out-outline" variant="danger" onPress={() => void signOut()} />
     </Screen>

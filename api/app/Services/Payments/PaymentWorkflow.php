@@ -40,6 +40,10 @@ class PaymentWorkflow
                 throw InvalidBookingTransition::because('This booking is not waiting for payment.');
             }
 
+            if ($locked->quoteHasExpired()) {
+                throw InvalidBookingTransition::because('This quote has expired. Please contact AAML for a new quote.');
+            }
+
             foreach ($locked->payments()->where('status', PaymentStatus::Pending)->lockForUpdate()->get() as $open) {
                 try {
                     $this->gateway->expireCheckoutSession($open->stripe_checkout_session_id);

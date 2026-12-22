@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AppInfoController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\CheckoutController;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 /*
 | Every route here is served under /api/v1 (see bootstrap/app.php).
 */
+
+// Company details and legal text: public, so the sign-up screen can link to the terms.
+Route::get('app-info', AppInfoController::class)->middleware('throttle:60,1');
 
 Route::middleware('throttle:auth')->prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);

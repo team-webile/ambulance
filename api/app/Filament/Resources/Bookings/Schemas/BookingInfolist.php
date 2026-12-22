@@ -141,6 +141,12 @@ class BookingInfolist
                                 ->dateTime('M j, Y g:i A')
                                 ->suffix(fn (Booking $record) => $record->quotedBy ? ' by '.$record->quotedBy->name : '')
                                 ->visible(fn (Booking $record) => $record->quoted_at !== null),
+                            TextEntry::make('quote_expires_at')
+                                ->label('Valid until')
+                                ->dateTime('M j, Y g:i A')
+                                ->color(fn (Booking $record) => $record->status === BookingStatus::Quoted && $record->quoteHasExpired() ? 'danger' : null)
+                                ->suffix(fn (Booking $record) => $record->status === BookingStatus::Quoted && $record->quoteHasExpired() ? ' (expired: send a new quote)' : '')
+                                ->visible(fn (Booking $record) => $record->quote_expires_at !== null && $record->status === BookingStatus::Quoted),
                             TextEntry::make('decline_reason')->label('Declined because')->visible(fn (Booking $record) => $record->decline_reason !== null),
                             TextEntry::make('cancel_reason')->label('Cancelled because')->placeholder('No reason given')
                                 ->visible(fn (Booking $record) => $record->status === BookingStatus::Cancelled),

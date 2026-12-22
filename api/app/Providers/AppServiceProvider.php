@@ -12,9 +12,14 @@ use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use RuntimeException;
@@ -33,8 +38,8 @@ class AppServiceProvider extends ServiceProvider
                 return new GoogleMapsService($key, is_string($country) && $country !== '' ? $country : null);
             }
 
-            if ($this->app->isProduction()) {
-                throw new RuntimeException('GOOGLE_MAPS_API_KEY must be set in production.');
+            if ($this->needsRealServices()) {
+                throw new RuntimeException('GOOGLE_MAPS_API_KEY must be set in production and staging.');
             }
 
             return new FakeMapsService;
@@ -48,8 +53,8 @@ class AppServiceProvider extends ServiceProvider
                 return new StripePaymentGateway(new StripeClient(['api_key' => $secret, 'max_network_retries' => 2]));
             }
 
-            if ($this->app->isProduction()) {
-                throw new RuntimeException('STRIPE_SECRET must be set in production.');
+            if ($this->needsRealServices()) {
+                throw new RuntimeException('STRIPE_SECRET must be set in production and staging.');
             }
 
             return new FakePaymentGateway;
@@ -63,6 +68,15 @@ class AppServiceProvider extends ServiceProvider
 
         // Catch lazy loading and silently dropped attributes during development and tests.
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Servers sit behind TLS; generated links (emails, Stripe return URLs) must use https.
+        URL::forceHttps($this->needsRealServices());
+
+        // GET /up also checks the database and Redis, so uptime monitors catch a broken connection.
+        Event::listen(DiagnosingHealth::class, function (): void {
+            DB::select('select 1');
+            Cache::store()->get('aaml:health');
+        });
 
         JsonResource::withoutWrapping();
 
@@ -87,5 +101,13 @@ class AppServiceProvider extends ServiceProvider
         // Password reset links open the customer app, not this API.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('app.frontend_url'), '/')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]));
+    }
+
+    /**
+     * Staging is used for client certification, so it runs against real (test-mode) services like production.
+     */
+    private function needsRealServices(): bool
+    {
+        return $this->app->environment('production', 'staging');
     }
 }

@@ -55,6 +55,7 @@ class Booking extends Model
             'duration_s' => 'integer',
             'quote_amount_cents' => 'integer',
             'quoted_at' => 'datetime',
+            'quote_expires_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }
@@ -75,6 +76,14 @@ class Booking extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    /**
+     * A sent quote can no longer be paid once its expiry time has passed. AAML can send a new one.
+     */
+    public function quoteHasExpired(): bool
+    {
+        return $this->quote_expires_at !== null && $this->quote_expires_at->isPast();
     }
 
     /**

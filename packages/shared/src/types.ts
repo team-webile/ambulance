@@ -67,12 +67,20 @@ export interface Booking {
   addons?: { id: number; name: string; quantity: number }[];
   distance_m: number | null;
   duration_s: number | null;
-  quote: { amount_cents: number; currency: 'usd'; note: string | null; quoted_at: string | null } | null;
+  quote: {
+    amount_cents: number;
+    currency: 'usd';
+    note: string | null;
+    quoted_at: string | null;
+    /** After this time the quote can't be paid and AAML sends a new one. Null means it doesn't expire. */
+    expires_at: string | null;
+    expired: boolean;
+  } | null;
   decline_reason: string | null;
   cancel_reason: string | null;
   cancelled_at: string | null;
   can_cancel: boolean;
-  /** True while the booking is quoted and waiting for the customer to pay. */
+  /** True while the booking is quoted, the quote hasn't expired and it is waiting for the customer to pay. */
   can_pay: boolean;
   /** The payment made for this booking, if any. Open or abandoned checkouts are not included. */
   payment?: { status: 'paid' | 'refunded'; amount_cents: number; paid_at: string | null; refunded_at: string | null } | null;
@@ -203,4 +211,13 @@ export interface NotificationPage extends Omit<Paginated<AppNotification>, 'meta
 export interface Paginated<T> extends ListResponse<T> {
   meta: { current_page: number; last_page: number; per_page: number; total: number };
   links: { next: string | null; prev: string | null };
+}
+
+/** Company details and legal text, edited by admins on the Settings page. Public. */
+export interface AppInfo {
+  company_name: string;
+  contact_email: string | null;
+  contact_phone: string | null;
+  terms: string | null;
+  privacy: string | null;
 }
