@@ -47,8 +47,8 @@ jobs:
       - name: Tests (Pest)
         run: composer test
 
-  shared:
-    name: Shared package (TypeScript)
+  js:
+    name: JS workspaces (shared package, customer app)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,4 +59,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test

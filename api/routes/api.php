@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\PlacesController;
+use App\Http\Controllers\Api\V1\ReferenceDataController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
@@ -28,4 +31,19 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
 
     Route::post('me/device-tokens', [DeviceTokenController::class, 'store']);
     Route::delete('me/device-tokens/{token}', [DeviceTokenController::class, 'destroy']);
+
+    Route::get('addons', [ReferenceDataController::class, 'addons']);
+    Route::get('event-categories', [ReferenceDataController::class, 'eventCategories']);
+    Route::get('hospitals', [ReferenceDataController::class, 'hospitals']);
+
+    Route::middleware('throttle:places')->group(function () {
+        Route::get('places/autocomplete', [PlacesController::class, 'autocomplete']);
+        Route::get('places/{placeId}', [PlacesController::class, 'show']);
+        Route::post('bookings/estimate', [PlacesController::class, 'estimate']);
+    });
+
+    Route::get('bookings', [BookingController::class, 'index']);
+    Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
+    Route::get('bookings/{booking}', [BookingController::class, 'show']);
+    Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
 });

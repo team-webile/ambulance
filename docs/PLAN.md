@@ -153,12 +153,16 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 **Reference data**
 | GET | /addons, /event-categories, /hospitals | customer |
 
+**Address search** (proxied to Google Places and Routes, so no key ships in the apps; 60 requests a minute per user)
+| GET | /places/autocomplete?input=&session= | customer |
+| GET | /places/{placeId}?session= | customer |
+
 **Customer bookings**
 | Method | Path | Notes |
 |---|---|---|
 | POST | /bookings/estimate | Distance and duration for the chosen addresses |
-| POST | /bookings | Create a request |
-| GET | /bookings | Own bookings, filter by status |
+| POST | /bookings | Create a request (20 an hour per user) |
+| GET | /bookings?scope=active\|past | Own bookings, 20 per page |
 | GET | /bookings/{id} | Detail with history, quote, assignments |
 | POST | /bookings/{id}/cancel | Allowed before payment |
 | POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL |
@@ -180,6 +184,8 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 **Other**
 | POST | /webhooks/stripe | Signature verified |
 | POST | /broadcasting/auth | Reverb private channel auth |
+
+Single objects are returned bare. Lists are always wrapped in `data`, and paginated lists add `meta` and `links`. A status change that the lifecycle does not allow returns 409 with a `message`.
 
 The TypeScript client in `packages/shared` mirrors these endpoints with typed functions and zod schemas, so both apps call the API the same way.
 
@@ -282,8 +288,8 @@ Every notification is also stored in the database for the in-app list. Email and
 
 | Phase | Delivers | Client can see |
 |---|---|---|
-| 1. Foundation | Monorepo, Laravel app, auth, roles, migrations, seeders, CI, Filament login | Admin login on staging |
-| 2. Booking requests | Customer sign up and booking flow, admin booking list and quoting | Customer creates a request on the web, admin quotes it |
+| 1. Foundation (built) | Monorepo, Laravel app, auth, roles, migrations, seeders, CI, Filament login | Admin login on staging |
+| 2. Booking requests (built) | Customer sign up and booking flow, admin booking list and quoting | Customer creates a request on the web, admin quotes it |
 | 3. Payments | Stripe Checkout, webhook, receipts, refunds | End-to-end paid booking (test cards) |
 | 4. Dispatch | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
 | 5. Live tracking | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |

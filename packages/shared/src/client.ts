@@ -1,4 +1,18 @@
-import type { AuthResponse, User, ValidationErrorBody } from './types';
+import type { BookingRequestInput } from './booking';
+import type {
+  Addon,
+  AuthResponse,
+  Booking,
+  EventCategory,
+  Hospital,
+  LatLng,
+  ListResponse,
+  Paginated,
+  Place,
+  PlaceSuggestion,
+  User,
+  ValidationErrorBody,
+} from './types';
 
 /** An API error with its HTTP status and, for 422 responses, the field errors. */
 export class ApiError extends Error {
@@ -84,7 +98,35 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>('POST', '/me/device-tokens', { token, platform }),
       unregisterDevice: (token: string) => request<void>('DELETE', `/me/device-tokens/${encodeURIComponent(token)}`),
     },
+    lists: {
+      addons: () => request<ListResponse<Addon>>('GET', '/addons'),
+      eventCategories: () => request<ListResponse<EventCategory>>('GET', '/event-categories'),
+      hospitals: () => request<ListResponse<Hospital>>('GET', '/hospitals'),
+    },
+    places: {
+      autocomplete: (input: string, session?: string, near?: LatLng) =>
+        request<ListResponse<PlaceSuggestion>>('GET', `/places/autocomplete?${query({ input, session, ...near })}`),
+      get: (placeId: string, session?: string) =>
+        request<Place>('GET', `/places/${encodeURIComponent(placeId)}?${query({ session })}`),
+      estimate: (from: LatLng, to: LatLng) =>
+        request<{ distance_m: number | null; duration_s: number | null }>('POST', '/bookings/estimate', { from, to }),
+    },
+    bookings: {
+      list: (scope: 'active' | 'past' = 'active', page = 1) =>
+        request<Paginated<Booking>>('GET', `/bookings?${query({ scope, page })}`),
+      get: (id: number) => request<Booking>('GET', `/bookings/${id}`),
+      create: (input: BookingRequestInput) => request<Booking>('POST', '/bookings', input),
+      cancel: (id: number, reason?: string) => request<Booking>('POST', `/bookings/${id}/cancel`, { reason }),
+    },
   };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+function query(params: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') search.set(key, String(value));
+  }
+  return search.toString();
+}

@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'google_maps' => [
+        // Server-side key with the Places API (New) and Routes API enabled.
+        'key' => env('GOOGLE_MAPS_API_KEY'),
+        // Optional ISO country code to limit address search, for example "us".
+        'country' => env('GOOGLE_MAPS_COUNTRY'),
+    ],
+
 ];

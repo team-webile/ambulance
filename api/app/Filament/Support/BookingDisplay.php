@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Filament\Support;
+
+use App\Enums\BookingStatus;
+
+/**
+ * How booking values look in the admin panel. Kept here so the enums stay free of UI code.
+ */
+final class BookingDisplay
+{
+    public static function statusColor(BookingStatus $status): string
+    {
+        return match ($status) {
+            BookingStatus::Requested => 'warning',
+            BookingStatus::Quoted => 'info',
+            BookingStatus::Confirmed, BookingStatus::Assigned, BookingStatus::InProgress => 'primary',
+            BookingStatus::Completed => 'success',
+            BookingStatus::Declined, BookingStatus::Cancelled => 'gray',
+        };
+    }
+
+    public static function distance(?int $meters): ?string
+    {
+        return $meters === null ? null : number_format($meters / 1609.344, 1).' mi';
+    }
+
+    public static function duration(?int $seconds): ?string
+    {
+        if ($seconds === null) {
+            return null;
+        }
+
+        $minutes = (int) round($seconds / 60);
+
+        return $minutes < 60 ? "{$minutes} min" : intdiv($minutes, 60).' h '.($minutes % 60).' min';
+    }
+}

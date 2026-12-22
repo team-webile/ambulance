@@ -66,6 +66,6 @@ class BookingAssignment extends Model
      */
     public function history(): MorphMany
     {
-        return $this->morphMany(StatusHistory::class, 'subject')->latest('id');
+        return $this->morphMany(StatusHistory::class, 'subject')->oldest('id');
     }
 }

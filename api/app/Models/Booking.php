@@ -76,6 +76,14 @@ class Booking extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function quotedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'quoted_by');
+    }
+
+    /**
      * @return BelongsTo<Hospital, $this>
      */
     public function hospital(): BelongsTo
@@ -92,11 +100,23 @@ class Booking extends Model
     }
 
     /**
-     * @return BelongsToMany<Addon, $this>
+     * For attaching add-ons. To read them with their quantity, use selectedAddons.
+     *
+     * @return BelongsToMany<Addon, $this, BookingAddon>
      */
     public function addons(): BelongsToMany
     {
-        return $this->belongsToMany(Addon::class)->withPivot('quantity');
+        return $this->belongsToMany(Addon::class, 'booking_addon')->using(BookingAddon::class)->withPivot('quantity');
+    }
+
+    /**
+     * The add-ons chosen on this booking, each with its quantity.
+     *
+     * @return HasMany<BookingAddon, $this>
+     */
+    public function selectedAddons(): HasMany
+    {
+        return $this->hasMany(BookingAddon::class);
     }
 
     /**
@@ -120,6 +140,6 @@ class Booking extends Model
      */
     public function history(): MorphMany
     {
-        return $this->morphMany(StatusHistory::class, 'subject')->latest('id');
+        return $this->morphMany(StatusHistory::class, 'subject')->oldest('id');
     }
 }

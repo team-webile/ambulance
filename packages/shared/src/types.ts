@@ -23,3 +23,93 @@ export interface ValidationErrorBody {
   message: string;
   errors: Record<string, string[]>;
 }
+
+export type BookingType = 'personal' | 'event';
+
+export type BookingStatus =
+  | 'requested'
+  | 'declined'
+  | 'quoted'
+  | 'confirmed'
+  | 'assigned'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+export interface Address extends LatLng {
+  address: string;
+}
+
+export interface Booking {
+  id: number;
+  reference: string;
+  type: BookingType;
+  status: BookingStatus;
+  status_label: string;
+  pickup: Address;
+  dropoff: Address | null;
+  hospital?: { id: number; name: string } | null;
+  starts_at: string;
+  ends_at: string | null;
+  ambulance_count: number;
+  patient: { name: string | null; phone: string | null } | null;
+  event: {
+    name: string | null;
+    expected_attendees: number | null;
+    category?: { id: number; name: string } | null;
+  } | null;
+  notes: string | null;
+  addons?: { id: number; name: string; quantity: number }[];
+  distance_m: number | null;
+  duration_s: number | null;
+  quote: { amount_cents: number; currency: 'usd'; note: string | null; quoted_at: string | null } | null;
+  decline_reason: string | null;
+  cancel_reason: string | null;
+  cancelled_at: string | null;
+  can_cancel: boolean;
+  history?: { status: BookingStatus; at: string }[];
+  created_at: string | null;
+}
+
+export interface Addon {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+export interface EventCategory {
+  id: number;
+  name: string;
+}
+
+export interface Hospital extends LatLng {
+  id: number;
+  name: string;
+  address: string;
+}
+
+export interface PlaceSuggestion {
+  place_id: string;
+  title: string;
+  subtitle: string | null;
+}
+
+export interface Place extends Address {
+  place_id: string;
+}
+
+/** A list response: always wrapped in `data`. */
+export interface ListResponse<T> {
+  data: T[];
+}
+
+/** A paginated list response (Laravel's paginator format). */
+export interface Paginated<T> extends ListResponse<T> {
+  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  links: { next: string | null; prev: string | null };
+}

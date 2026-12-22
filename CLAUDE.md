@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The repo is mid-rebuild. The plan and every locked decision are in `docs/PLAN.md`; read it before starting feature work and update it when a decision changes.
 
-- **New system (active):** `api/`, `packages/shared/`, and later `apps/customer/` and `apps/driver/` (Expo).
+- **New system (active):** `api/`, `packages/shared/`, `apps/customer/` (Expo), and later `apps/driver/` (Expo).
 - **Legacy system (reference only, do not extend):** `backend/`, `ambulance-booking-main/`, `ambulance-driver-main/`. They stay until the new system goes live, then they are deleted.
 
 ## Commands
@@ -30,13 +30,17 @@ php artisan aaml:create-admin       # create an admin on a real server
 ```
 Tests need the docker Postgres running: PostGIS doesn't exist in SQLite.
 
-### packages/shared (TypeScript)
+### JS workspaces (packages/shared, apps/customer)
 ```bash
 pnpm install
-pnpm typecheck && pnpm test         # from the repo root, runs every workspace
+pnpm typecheck && pnpm lint && pnpm test   # from the repo root, runs every workspace
+cd apps/customer && cp .env.example .env   # EXPO_PUBLIC_API_URL points at the local API
+npx expo start --web                       # customer app in the browser on :8081 (i/a for simulators)
+npx expo install <package>                 # add native packages this way so versions match the SDK
 ```
+Don't start Metro with `CI=1`: it turns off file watching and serves a stale bundle.
 
-CI (`.github/workflows/ci.yml`) runs Pint, Larastan and Pest for `api/`, and typecheck plus Vitest for the JS workspaces.
+CI (`.github/workflows/ci.yml`) runs Pint, Larastan and Pest for `api/`, and typecheck, lint and Vitest for the JS workspaces.
 
 ## Architecture (new system)
 
@@ -48,7 +52,11 @@ CI (`.github/workflows/ci.yml`) runs Pint, Larastan and Pest for `api/`, and typ
 - **Time:** every timestamp is `timestamptz` in UTC (`'timezone' => 'UTC'` in the pgsql connection).
 - `Model::shouldBeStrict()` is on outside production: lazy loading and unknown attributes throw.
 - Larastan needs `parseModelCastsMethod: true` (set in `phpstan.neon`) to see enum and custom casts declared in `casts()` methods.
-- **`packages/shared`** holds the typed API client (`createApiClient`), response types and zod form schemas that both Expo apps will use. When an API endpoint or resource changes, update it here too.
+- **Booking status changes** go through `App\Services\BookingWorkflow` only. It locks the row, checks `BookingStatus::canMoveTo()`, and writes `status_history`. A disallowed move throws `InvalidBookingTransition` (rendered as 409).
+- **Maps:** the apps never hold a Google key. They call `/places/*` and `/bookings/estimate`, which go through the `MapsService` interface. Without `GOOGLE_MAPS_API_KEY`, `FakeMapsService` returns fixed sample places (production refuses to boot without a key).
+- **Response shapes:** `JsonResource::withoutWrapping()` is on, so single objects are bare. Lists are always wrapped in `data` (paginated lists also carry `meta` and `links`).
+- **`packages/shared`** holds the typed API client (`createApiClient`), response types and zod form schemas that both Expo apps use. When an API endpoint or resource changes, update it here too. `bookingRequestSchema` mirrors `StoreBookingRequest`; it is a discriminated union on `type` so errors keep their field paths.
+- **Customer app** (`apps/customer`, Expo Router, routes in `src/app`): `Stack.Protected` in the root layout switches between the `(auth)` and `(app)` groups based on `useAuth()`. Server data goes through TanStack Query, forms through react-hook-form. Platform-specific files use the `.web.tsx` suffix (`storage.web.ts` uses localStorage because SecureStore has no web support; `DateTimeField.web.tsx` uses a native date input). Follow `apps/customer/AGENTS.md` for Expo SDK specifics.
 
 ## Legacy system (reference only)
 
