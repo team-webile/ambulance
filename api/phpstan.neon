@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - app
+        - database
+        - routes
+    # Read each model's casts() body so enum, date and custom casts get their real types.
+    parseModelCastsMethod: true
