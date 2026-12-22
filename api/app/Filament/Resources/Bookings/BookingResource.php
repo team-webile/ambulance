@@ -13,6 +13,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Bookings come from customers. Staff never edit them directly: every change goes through
@@ -25,6 +27,59 @@ class BookingResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static ?int $navigationSort = 1;
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['customer.name', 'customer.email', 'customer.phone', 'event_name', 'pickup_address'];
+    }
+
+    /**
+     * A booking reference ("AAML-000012", "aaml12" or just "12") finds that booking. The reference
+     * is built from the id, so it isn't a column the normal search could match.
+     *
+     * @param  Builder<Model>  $query
+     */
+    protected static function applyGlobalSearchAttributeConstraints(Builder $query, string $search): void
+    {
+        if (preg_match('/^\s*(?:aaml-?)?0*(\d{1,9})\s*$/i', $search, $match) === 1) {
+            $query->whereKey((int) $match[1]);
+
+            return;
+        }
+
+        parent::applyGlobalSearchAttributeConstraints($query, $search);
+    }
+
+    /**
+     * @return Builder<Model>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with('customer');
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        abort_unless($record instanceof Booking, 500);
+
+        return $record->reference.' · '.($record->event_name ?? $record->type->label());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        abort_unless($record instanceof Booking, 500);
+
+        return [
+            'Customer' => $record->customer->name,
+            'Status' => $record->status->label(),
+        ];
+    }
 
     public static function getNavigationBadge(): ?string
     {

@@ -162,3 +162,15 @@ it('shows times in the business time zone', function () {
 
     Livewire::test(ViewBooking::class, ['record' => $booking->getRouteKey()])->assertSee('10:00 AM');
 });
+
+it('finds bookings from the sidebar search by reference or customer', function () {
+    $booking = makeBooking($this->customer);
+    makeBooking(User::factory()->create(['name' => 'Someone Else']));
+
+    $titles = fn (string $search) => BookingResource::getGlobalSearchResults($search)
+        ->map(fn ($result) => (string) $result->title)->values()->all();
+
+    expect($titles($booking->reference))->toBe([$booking->reference.' · Patient transport'])
+        ->and($titles((string) $booking->id))->toHaveCount(1)
+        ->and($titles('Jane'))->toBe([$booking->reference.' · Patient transport']);
+});

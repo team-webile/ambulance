@@ -45,6 +45,7 @@ CI (`.github/workflows/ci.yml`) runs Pint, Larastan and Pest for `api/`, and typ
 
 ## Architecture (new system)
 
+- **Admin theme:** light only. Colours and font are set in `AdminPanelProvider`; layout and finer styling are plain CSS on Filament's `fi-*` classes in `api/public/css/admin-theme.css` (no Vite build). Check changes in a browser: Filament marks grey buttons by having no `fi-color-*` class.
 - **API** is served under `/api/v1` (`apiPrefix` in `api/bootstrap/app.php`). Auth is Sanctum bearer tokens. Only customers and drivers can log in through the API. Admins use the Filament panel at `/admin` (`User::canAccessPanel`). Disabled users are cut off by `EnsureUserIsActive`, even with a valid token.
 - **Mass assignment is a security boundary.** `User::$role`, booking status/quote/cancel fields and every `Payment` field are deliberately not fillable: set them explicitly in the workflow code, never from request input.
 - **Locations** are PostGIS `geography(Point, 4326)` columns, cast to `App\Support\GeoPoint` by `App\Casts\AsGeoPoint`. Writes go through `GeoPointExpression`, which implements the query expression contract and builds SQL from floats only. Use `GeoPoint::toSql()` in raw spatial queries (for example `orderByRaw("location <-> {$point->toSql()}")`); never interpolate request strings.

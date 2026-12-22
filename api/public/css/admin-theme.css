@@ -1,0 +1,290 @@
+/*
+ * AAML admin theme. Light only (dark mode is off in AdminPanelProvider).
+ * Colours: page #f6f6f4, ink #17201f, muted #6b6f6e, lines #e8e8e5, primary #0f4c4a.
+ * Plain CSS on Filament's fi-* classes, so the panel needs no front-end build.
+ */
+
+:root {
+    --aaml-page: #f6f6f4;
+    --aaml-ink: #17201f;
+    --aaml-muted: #6b6f6e;
+    --aaml-faint: #8a8e8c;
+    --aaml-nav: #3c403f;
+    --aaml-line: #e8e8e5;
+    --aaml-field-line: #e4e4e0;
+    --aaml-active: #eaeae7;
+    --aaml-soft: #efefec;
+    --aaml-card-shadow: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 3px 0 rgb(0 0 0 / 0.05);
+}
+
+/* Page */
+.fi-body,
+.fi-layout,
+.fi-main-ctn,
+.fi-simple-layout {
+    background: var(--aaml-page);
+    color: var(--aaml-ink);
+}
+
+.fi-main {
+    max-width: 1280px;
+    padding: 36px 48px 64px;
+}
+
+@media (max-width: 1023px) {
+    .fi-main {
+        padding: 24px 16px 48px;
+    }
+}
+
+/* Sidebar: same colour as the page, no border */
+.fi-sidebar,
+.fi-sidebar-header,
+.fi-sidebar-nav {
+    background: var(--aaml-page) !important;
+    box-shadow: none !important;
+    border: 0 !important;
+}
+
+.fi-sidebar-header {
+    height: auto;
+    padding: 20px 20px 8px;
+}
+
+.fi-sidebar-header-controls {
+    padding: 4px 0 8px;
+}
+
+.fi-sidebar-header-controls::after {
+    display: none !important;
+}
+
+.fi-sidebar-nav {
+    padding: 8px 10px 16px;
+    gap: 22px;
+}
+
+.fi-sidebar-nav-groups {
+    margin-inline: 0 !important;
+}
+
+.fi-sidebar-group-btn {
+    padding: 8px 12px 6px;
+}
+
+.fi-sidebar-group-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--aaml-faint);
+}
+
+.fi-sidebar-item-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+}
+
+.fi-sidebar-item-btn:hover {
+    background: var(--aaml-soft);
+}
+
+.fi-sidebar-item-label {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--aaml-nav);
+}
+
+.fi-sidebar-item-icon {
+    color: var(--aaml-muted);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: var(--aaml-active);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon {
+    color: var(--aaml-ink);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    font-weight: 600;
+}
+
+.fi-sidebar-footer {
+    border-top: 0;
+    padding: 8px 10px 16px;
+}
+
+/* Search box at the top of the sidebar */
+.fi-sidebar .fi-global-search-field .fi-input-wrp {
+    border-radius: 10px;
+    box-shadow: none;
+    border: 1px solid var(--aaml-field-line);
+    background: #fff;
+}
+
+/* Page header */
+.fi-header-heading {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--aaml-ink);
+}
+
+.fi-header-subheading {
+    font-size: 13px;
+    color: var(--aaml-muted);
+}
+
+/* Buttons: flat, rounded, no ring */
+.fi-btn {
+    min-height: 36px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: none !important;
+}
+
+.fi-btn.fi-color-gray:not(.fi-outlined),
+.fi-btn:not([class*='fi-color-']):not(.fi-outlined) {
+    background: var(--aaml-soft);
+    color: var(--aaml-ink);
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.fi-btn.fi-color-gray:not(.fi-outlined):hover {
+    background: var(--aaml-active);
+}
+
+/* Outlined buttons: grey ones look like the secondary button, coloured ones keep a thin border */
+.fi-btn.fi-outlined {
+    border-radius: 10px;
+    border: 1px solid currentColor;
+    background: #fff;
+}
+
+.fi-btn.fi-outlined.fi-color-gray,
+.fi-btn.fi-outlined:not([class*='fi-color-']) {
+    border-color: transparent;
+    background: var(--aaml-soft);
+    color: var(--aaml-ink);
+}
+
+.fi-btn.fi-outlined.fi-color-gray:hover,
+.fi-btn.fi-outlined:not([class*='fi-color-']):hover {
+    background: var(--aaml-active);
+}
+
+.fi-btn.fi-outlined.fi-color-danger {
+    border-color: #f3c7c3;
+}
+
+.fi-btn.fi-outlined.fi-color-danger:hover {
+    background: #fdf1f0;
+}
+
+/* Cards: tables and sections */
+.fi-ta-ctn,
+.fi-section:not(.fi-section-not-contained) {
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--aaml-card-shadow) !important;
+    --tw-ring-shadow: 0 0 #0000;
+    border: 0;
+}
+
+.fi-section-header-heading {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Tables */
+.fi-ta-header-cell,
+.fi-ta-header-cell .fi-ta-header-cell-label,
+.fi-ta-header-cell button {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--aaml-muted);
+}
+
+.fi-ta-table > thead,
+.fi-ta-table > thead > tr,
+.fi-ta-table > thead > tr > th {
+    background: #fff !important;
+}
+
+.fi-ta-table > thead > tr > th {
+    padding-top: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--aaml-line);
+}
+
+.fi-ta-table > tbody > tr,
+.fi-ta-table > tbody > tr > td {
+    border-color: var(--aaml-line);
+}
+
+.fi-ta-cell .fi-ta-text-item,
+.fi-ta-cell .fi-ta-text {
+    font-size: 15px;
+}
+
+.fi-ta-row:hover {
+    background: #fafaf8;
+}
+
+/* Tabs: underline style instead of pills */
+.fi-tabs {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0;
+    padding: 0;
+    gap: 4px;
+    border-bottom: 1px solid var(--aaml-line);
+    margin-inline: 0;
+    scrollbar-width: none;
+}
+
+.fi-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.fi-tabs-item {
+    border-radius: 0;
+    background: transparent !important;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    padding: 10px 12px;
+}
+
+.fi-tabs-item .fi-tabs-item-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--aaml-muted);
+}
+
+.fi-tabs-item.fi-active {
+    border-bottom-color: var(--aaml-ink);
+}
+
+.fi-tabs-item.fi-active .fi-tabs-item-label {
+    font-weight: 600;
+    color: var(--aaml-ink);
+}
+
+/* Form fields */
+.fi-input-wrp {
+    border-radius: 10px;
+}
+
+/* Login page */
+.fi-simple-main {
+    border-radius: 14px;
+    box-shadow: var(--aaml-card-shadow) !important;
+    --tw-ring-shadow: 0 0 #0000;
+}

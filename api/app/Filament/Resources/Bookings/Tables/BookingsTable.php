@@ -7,6 +7,7 @@ use App\Enums\BookingType;
 use App\Filament\Support\BookingDisplay;
 use App\Models\Booking;
 use Filament\Actions\ViewAction;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -23,6 +24,8 @@ class BookingsTable
                 TextColumn::make('id')
                     ->label('Booking')
                     ->formatStateUsing(fn (Booking $record): string => $record->reference)
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn (Booking $record): string => $record->type->label())
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         $id = (int) preg_replace('/\D/', '', $search);
 
@@ -33,10 +36,6 @@ class BookingsTable
                     ->label('Customer')
                     ->description(fn (Booking $record): ?string => $record->customer->phone)
                     ->searchable(),
-                TextColumn::make('type')
-                    ->badge()
-                    ->formatStateUsing(fn (BookingType $state): string => $state->label())
-                    ->color('gray'),
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (BookingStatus $state): string => $state->label())
@@ -47,10 +46,11 @@ class BookingsTable
                     ->sortable(),
                 TextColumn::make('pickup_address')
                     ->label('Pickup / venue')
-                    ->limit(40)
+                    ->limit(30)
                     ->tooltip(fn (Booking $record): string => $record->pickup_address),
                 TextColumn::make('ambulance_count')
-                    ->label('Ambulances')
+                    ->label('Crews')
+                    ->tooltip('Ambulances requested')
                     ->alignCenter(),
                 TextColumn::make('quote_amount_cents')
                     ->label('Quote')
@@ -59,6 +59,7 @@ class BookingsTable
                 TextColumn::make('created_at')
                     ->label('Requested')
                     ->since()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
             ])
             ->filters([
