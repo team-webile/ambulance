@@ -172,7 +172,7 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 | GET | /bookings/{id} | Detail with history, quote and crews (call sign, driver's first name, status) |
 | POST | /bookings/{id}/cancel | Allowed before payment |
 | POST | /bookings/{id}/checkout | Returns a Stripe Checkout URL. Body: `platform` (web or native) |
-| GET | /bookings/{id}/tracking | Latest position and ETA of each assigned ambulance |
+| GET | /bookings/{id}/tracking | Each crew's latest position and ETA. Position only while the crew is on the job |
 
 **Notifications**
 | GET | /notifications | any |
@@ -185,11 +185,11 @@ Base path `/api/v1`. JSON only. Auth is a Sanctum bearer token. Responses use AP
 | GET | /driver/jobs?scope=active\|past | Own jobs: open ones soonest first (not paginated), or finished ones, 20 per page |
 | GET | /driver/jobs/{assignment} | Job detail, with the other crews on the booking |
 | POST | /driver/jobs/{assignment}/status | Next status only. Sending the current status again changes nothing |
-| POST | /driver/locations | Batch of GPS points (Phase 5) |
+| POST | /driver/locations | Batch of up to 200 GPS points. 409 when off duty. Points already stored are skipped |
 
 **Other**
 | POST | /webhooks/stripe | Signature verified |
-| POST | /broadcasting/auth | Reverb private channel auth |
+| POST | /broadcasting/auth | Reverb private channel auth, with the app's API token |
 
 Single objects are returned bare. Lists are always wrapped in `data`, and paginated lists add `meta` and `links`. A status change that the lifecycle does not allow returns 409 with a `message`.
 
@@ -201,17 +201,19 @@ The TypeScript client in `packages/shared` mirrors these endpoints with typed fu
 - Uses `expo-location` with a background task (`expo-task-manager`). Android shows a foreground service notification while tracking. iOS asks for "Always" location permission, with a clear explanation screen first.
 - On a job: a point every 5 seconds or 25 metres. On duty with no job: every 60 seconds. Off duty: no tracking.
 - Points are queued on the device and sent in batches, so short signal losses don't lose data.
+- Before going on duty the app explains why it needs location and asks for "Always". Today shows a warning while location is off or only allowed while the app is open.
 
 **Server**
-- Stores points against the active assignment and updates the driver's last known position.
-- Broadcasts `AmbulanceLocationUpdated` on Reverb:
-  - `private-booking.{id}`: the booking's customer and admins
-  - `private-fleet`: admins (all ambulances on one map)
-- ETA is calculated with the Google Routes API at most once a minute per assignment to control cost.
+- Updates the driver's last known position (never moved back by a late batch) and stores points against the job that is underway. Points from before the job started (with a minute's grace for phone clocks) are not stored against it.
+- Broadcasts on Reverb, on `private-booking.{id}` (the booking's customer and admins): `crew.location` for each new position and `crew.status` when a crew moves to a new status. Broadcasts are queued, so a queue worker must run.
+- A crew's position is only shared while it is on the job (on the way, on scene, transporting).
+- ETA is calculated with the Google Routes API at most once a minute per crew, to the pickup while on the way and to the drop-off while transporting.
+- GPS history is deleted after `LOCATION_RETENTION_DAYS` (default 90, see question 3) by a daily `model:prune`.
 
 **Customer app and admin panel**
-- Subscribe to the channel and move the marker live. If the socket drops, they fall back to `GET /bookings/{id}/tracking`.
-- The web build of the customer app uses Google Maps JavaScript. iOS and Android use `react-native-maps`.
+- The customer app subscribes to the booking's channel and moves the marker live. While the live connection is down it polls `GET /bookings/{id}/tracking` every 15 seconds.
+- The web build of the customer app uses Google Maps JavaScript (`EXPO_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`). iOS uses Apple Maps and Android Google Maps through `react-native-maps` (`GOOGLE_MAPS_ANDROID_KEY` at build time). Without a key the web build lists the crews with their ETA instead of a map.
+- The admin panel refreshes its maps every 10 seconds instead of using the live connection, because it has no front-end build. The Live map page and the dashboard show every on-duty driver; each booking page shows its crews. Maps need `GOOGLE_MAPS_BROWSER_KEY`; without it they list positions with "Open in Maps" links.
 
 ## 9. Payments
 
@@ -303,7 +305,7 @@ Every notification is also stored in the database for the in-app list. Email and
 | 2. Booking requests (built) | Customer sign up and booking flow, admin booking list and quoting | Customer creates a request on the web, admin quotes it |
 | 3. Payments (built) | Stripe Checkout, webhook, receipts, refunds | End-to-end paid booking (test cards) |
 | 4. Dispatch (built) | Fleet and driver management, assignment, driver app job flow | Admin assigns, driver runs the job |
-| 5. Live tracking | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
+| 5. Live tracking (built) | Background GPS, Reverb, live maps, ETA | Customer and admin watch the ambulance move |
 | 6. Notifications | Push, email and in-app for every event in section 10 | Full notification set |
 | 7. Certification | Polish, accessibility pass, staging hardening, TestFlight and Play internal builds | Complete product for sign-off |
 | 8. Launch | Production setup, store listings, public release | Live product |

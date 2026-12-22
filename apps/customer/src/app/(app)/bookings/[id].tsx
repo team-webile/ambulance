@@ -1,10 +1,11 @@
-import { ApiError, formatMiles, formatUsd } from '@aaml/shared';
+import { ApiError, formatMiles, formatUsd, type CrewSummary, type CrewTracking } from '@aaml/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { bookingTitle } from '@/components/BookingCard';
 import { BookingRoute } from '@/components/BookingRoute';
+import { LiveMap } from '@/components/LiveMap';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Avatar, Banner, Button, Card, IconCircle, type IconName, Header, Loading, Pill, Row, Screen, SectionTitle, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -12,6 +13,7 @@ import { checkoutPlatform, openCheckout } from '@/lib/checkout';
 import { confirm } from '@/lib/confirm';
 import { dayLabel, formatDateTime, timeLabel } from '@/lib/dates';
 import { colors, space, type Tone } from '@/lib/theme';
+import { etaLabel, useCrewTracking } from '@/lib/tracking';
 
 const statusNames: Record<string, string> = {
   requested: 'Request sent',
@@ -76,6 +78,9 @@ export default function BookingDetail() {
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : 'We could not open the payment page. Please try again.'),
   });
+
+  const status = booking.data?.status;
+  const tracking = useCrewTracking(Number(id), status === 'assigned' || status === 'in_progress');
 
   const cancel = useMutation({
     mutationFn: () => api.bookings.cancel(Number(id)),
@@ -203,22 +208,44 @@ export default function BookingDetail() {
 
       {b.crew?.length ? (
         <Card>
-          <SectionTitle title={b.crew.length === 1 ? 'Your crew' : 'Your crews'} />
-          {b.crew.map((crew) => (
-            <View key={crew.call_sign} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <Avatar name={crew.driver_name} size={44} tone="mint" />
-              <View style={{ flex: 1 }}>
-                <Txt variant="bodyStrong">{crew.driver_name}</Txt>
-                <Txt variant="small">Ambulance {crew.call_sign}</Txt>
+          <SectionTitle
+            title={b.crew.length === 1 ? 'Your crew' : 'Your crews'}
+            action={
+              tracking.crews.some((crew) => crew.position) ? (
+                <Pill
+                  label={tracking.live ? 'Live' : 'Updating'}
+                  dot
+                  color={tracking.live ? colors.success : colors.muted}
+                  background={tracking.live ? colors.successSoft : colors.surfaceMuted}
+                />
+              ) : undefined
+            }
+          />
+          {tracking.crews.some((crew) => crew.position) ? (
+            <LiveMap crews={tracking.crews} pickup={b.pickup} dropoff={b.dropoff} />
+          ) : null}
+          {(tracking.crews.length ? tracking.crews : b.crew).map((crew: CrewSummary & { eta?: CrewTracking['eta'] }) => {
+            const eta = crew.eta ?? null;
+            return (
+              <View key={crew.call_sign} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <Avatar name={crew.driver_name} size={44} tone="mint" />
+                <View style={{ flex: 1 }}>
+                  <Txt variant="bodyStrong">{crew.driver_name}</Txt>
+                  <Txt variant="small">
+                    {eta
+                      ? `${etaLabel(eta)} to ${eta.target === 'pickup' ? (b.type === 'event' ? 'the venue' : 'pick-up') : 'drop-off'}`
+                      : `Ambulance ${crew.call_sign}`}
+                  </Txt>
+                </View>
+                <Pill
+                  label={crew.status_label}
+                  dot
+                  color={crew.status === 'completed' ? colors.muted : colors.success}
+                  background={crew.status === 'completed' ? colors.surfaceMuted : colors.successSoft}
+                />
               </View>
-              <Pill
-                label={crew.status_label}
-                dot
-                color={crew.status === 'completed' ? colors.muted : colors.success}
-                background={crew.status === 'completed' ? colors.surfaceMuted : colors.successSoft}
-              />
-            </View>
-          ))}
+            );
+          })}
         </Card>
       ) : null}
 

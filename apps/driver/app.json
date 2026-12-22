@@ -28,7 +28,17 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AAML Crew shares your location with dispatch while you are on duty, and with the customer while you are on their job.",
+          "locationAlwaysAndWhenInUsePermission": "Choose Always so dispatch and your customer keep seeing the ambulance with the screen off or another app open. Nothing is shared when you are off duty.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ],
     "scheme": "aaml-crew",
     "experiments": {

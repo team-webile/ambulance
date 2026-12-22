@@ -2,6 +2,7 @@ import type { RegisterInput, User } from '@aaml/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, deviceName, onUnauthorized, session } from './api';
+import { disconnectRealtime } from './realtime';
 
 interface AuthState {
   /** True until the stored token has been checked. */
@@ -21,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const forget = useCallback(async () => {
+    disconnectRealtime();
     await session.clear();
     queryClient.clear();
     setUser(null);

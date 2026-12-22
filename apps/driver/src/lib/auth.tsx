@@ -2,6 +2,8 @@ import type { User } from '@aaml/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, deviceName, onUnauthorized, session } from './api';
+import { clearQueue } from './locationQueue';
+import { setTrackingMode } from './tracking';
 
 interface AuthState {
   /** True until the stored token has been checked. */
@@ -21,6 +23,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const forget = useCallback(async () => {
+    // Stop sharing location and drop unsent points: they belong to the account signing out.
+    await setTrackingMode('off').catch(() => undefined);
+    await clearQueue();
     await session.clear();
     queryClient.clear();
     setUser(null);

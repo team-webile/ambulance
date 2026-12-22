@@ -91,6 +91,30 @@ export interface CrewSummary {
   status_label: string;
 }
 
+/** Where a crew is and when it should arrive. Position and ETA are only shared while the crew is on the job. */
+export interface CrewTracking {
+  assignment_id: number;
+  booking_id: number;
+  call_sign: string;
+  driver_name: string;
+  status: AssignmentStatus;
+  status_label: string;
+  position: { lat: number; lng: number; heading: number | null; speed: number | null; recorded_at: string } | null;
+  /** Worked out at most once a minute. `target` is where the crew is heading on this leg of the job. */
+  eta: { target: 'pickup' | 'dropoff'; seconds: number; distance_m: number; updated_at: string } | null;
+}
+
+/** One GPS reading from the driver's phone. */
+export interface LocationPoint {
+  lat: number;
+  lng: number;
+  heading?: number | null;
+  speed?: number | null;
+  accuracy?: number | null;
+  /** ISO 8601, when the phone took the reading. */
+  recorded_at: string;
+}
+
 /** A driver's job: one assignment and the booking details the crew needs. */
 export interface DriverJob {
   id: number;

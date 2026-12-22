@@ -4,7 +4,9 @@ import type {
   AuthResponse,
   AssignmentStatus,
   Booking,
+  CrewTracking,
   DriverJob,
+  LocationPoint,
   EventCategory,
   Hospital,
   LatLng,
@@ -123,6 +125,13 @@ export function createApiClient(options: ApiClientOptions) {
       /** Returns the Stripe Checkout URL to open. "native" returns to the app through its aaml:// link. */
       checkout: (id: number, platform: 'web' | 'native') =>
         request<{ url: string }>('POST', `/bookings/${id}/checkout`, { platform }),
+      /** Crews' latest positions and ETAs: the fallback when the live connection is down. */
+      tracking: (id: number) => request<ListResponse<CrewTracking>>('GET', `/bookings/${id}/tracking`),
+    },
+    realtime: {
+      /** Signs a private channel subscription for the WebSocket client (Laravel Echo's authorizer). */
+      authorize: (socketId: string, channelName: string) =>
+        request<{ auth: string }>('POST', '/broadcasting/auth', { socket_id: socketId, channel_name: channelName }),
     },
     driver: {
       setDuty: (onDuty: boolean) => request<User>('POST', '/driver/duty', { on_duty: onDuty }),
@@ -133,6 +142,8 @@ export function createApiClient(options: ApiClientOptions) {
       /** Send the job's next_action.status. Sending the current status again changes nothing. */
       updateStatus: (id: number, status: AssignmentStatus) =>
         request<DriverJob>('POST', `/driver/jobs/${id}/status`, { status }),
+      /** A batch of GPS points, oldest or newest first. Points already sent are skipped by the API. */
+      sendLocations: (points: LocationPoint[]) => request<{ stored: number }>('POST', '/driver/locations', { points }),
     },
   };
 }

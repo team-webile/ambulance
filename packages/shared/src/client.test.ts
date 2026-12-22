@@ -41,6 +41,36 @@ describe('api client', () => {
     );
   });
 
+  it('sends a batch of GPS points', async () => {
+    const fetch = vi.fn(async () => jsonResponse(200, { stored: 2 }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
+    const points = [
+      { lat: 40.01, lng: -74, recorded_at: '2026-12-22T10:00:00Z' },
+      { lat: 40.02, lng: -74, heading: 90, recorded_at: '2026-12-22T10:00:05Z' },
+    ];
+
+    await expect(api.driver.sendLocations(points)).resolves.toEqual({ stored: 2 });
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.test/driver/locations',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ points }) }),
+    );
+  });
+
+  it('signs a private channel subscription with the user\'s token', async () => {
+    const fetch = vi.fn(async () => jsonResponse(200, { auth: 'key:signature' }));
+    const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });
+
+    await expect(api.realtime.authorize('1.2', 'private-booking.7')).resolves.toEqual({ auth: 'key:signature' });
+    expect(fetch).toHaveBeenCalledWith(
+      'https://api.test/broadcasting/auth',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ socket_id: '1.2', channel_name: 'private-booking.7' }),
+        headers: expect.objectContaining({ Authorization: 'Bearer abc' }),
+      }),
+    );
+  });
+
   it('asks for a checkout URL for the given platform', async () => {
     const fetch = vi.fn(async () => jsonResponse(200, { url: 'https://checkout.stripe.com/c/pay/cs_1' }));
     const api = createApiClient({ baseUrl: 'https://api.test', getToken: () => 'abc', fetch });

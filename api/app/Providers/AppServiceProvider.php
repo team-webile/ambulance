@@ -79,6 +79,11 @@ class AppServiceProvider extends ServiceProvider
         // Each checkout call creates a Stripe session.
         RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by((string) $request->user()?->id));
 
+        // Phones send a batch every few seconds on a job; this leaves room for catching up after a signal loss.
+        RateLimiter::for('locations', fn (Request $request) => Limit::perMinute(60)->by((string) $request->user()?->id));
+        // The fallback poll for live tracking, used when the live connection drops.
+        RateLimiter::for('tracking', fn (Request $request) => Limit::perMinute(30)->by((string) $request->user()?->id));
+
         // Password reset links open the customer app, not this API.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('app.frontend_url'), '/')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]));

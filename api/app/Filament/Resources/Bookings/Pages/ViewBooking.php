@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Exceptions\InvalidBookingTransition;
 use App\Filament\Resources\Bookings\BookingResource;
+use App\Filament\Resources\Bookings\Widgets\CrewMap;
 use App\Models\Ambulance;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
@@ -56,6 +57,19 @@ class ViewBooking extends ViewRecord
     protected function resolveRecord(int|string $key): Model
     {
         return parent::resolveRecord($key)->load(self::RELATIONS);
+    }
+
+    /**
+     * Live crew positions while a crew is on the job.
+     */
+    protected function getHeaderWidgets(): array
+    {
+        return in_array($this->record->status, [BookingStatus::Assigned, BookingStatus::InProgress], true) ? [CrewMap::class] : [];
+    }
+
+    public function getHeaderWidgetsColumns(): int|array
+    {
+        return 1;
     }
 
     public function getTitle(): string

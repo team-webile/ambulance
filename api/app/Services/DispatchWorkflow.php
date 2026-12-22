@@ -7,11 +7,13 @@ use App\Enums\AssignmentStatus;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\UserRole;
+use App\Events\CrewStatusChanged;
 use App\Exceptions\InvalidBookingTransition;
 use App\Models\Ambulance;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
 use App\Models\User;
+use App\Services\Tracking\CrewTracker;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,7 +24,10 @@ use Illuminate\Support\Facades\DB;
  */
 class DispatchWorkflow
 {
-    public function __construct(private readonly BookingWorkflow $bookings) {}
+    public function __construct(
+        private readonly BookingWorkflow $bookings,
+        private readonly CrewTracker $tracker,
+    ) {}
 
     public function assign(Booking $booking, Ambulance $ambulance, User $driver, User $admin): BookingAssignment
     {
@@ -156,6 +161,8 @@ class DispatchWorkflow
             }
 
             $assignment->setRawAttributes($locked->getAttributes(), sync: true);
+            $locked->setRelation('booking', $booking)->load('driver');
+            CrewStatusChanged::dispatch($booking->id, $this->tracker->crew($locked));
 
             return $assignment;
         });

@@ -40,6 +40,9 @@ return [
         'key' => env('GOOGLE_MAPS_API_KEY'),
         // Optional ISO country code to limit address search, for example "us".
         'country' => env('GOOGLE_MAPS_COUNTRY'),
+        // Browser key for the admin panel's maps (Maps JavaScript API), restricted to the admin domain.
+        // Without it the admin panel lists positions instead of drawing a map.
+        'browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),
     ],
 
     'stripe' => [

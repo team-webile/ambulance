@@ -60,7 +60,9 @@ class AdminPanelProvider extends PanelProvider
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/admin-theme.css').'?v='.filemtime(public_path('css/admin-theme.css')).'">',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/admin-theme.css').'?v='.filemtime(public_path('css/admin-theme.css')).'">'
+                    // Live maps: an Alpine component, registered before Alpine starts.
+                    .'<script src="'.asset('js/admin-live-map.js').'?v='.filemtime(public_path('js/admin-live-map.js')).'"></script>',
             )
             ->navigationGroups(['Fleet', 'People', 'Booking options'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

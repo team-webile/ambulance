@@ -17,6 +17,10 @@ export const session = {
     token = await tokenStorage.get();
     return token;
   },
+  /** For background work that can start before the app has signed in (for example a location update after a relaunch). */
+  async ensureLoaded() {
+    return token ?? (await this.load());
+  },
   async save(next: string) {
     token = next;
     await tokenStorage.set(next);

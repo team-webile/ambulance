@@ -63,6 +63,9 @@ return [
     // Time zone the admin panel shows dates in, for example "America/New_York". Storage stays UTC.
     'admin_timezone' => env('ADMIN_TIMEZONE', 'UTC'),
 
+    // How long crews' GPS history is kept (client to confirm, see docs/PLAN.md section 16).
+    'location_retention_days' => (int) env('LOCATION_RETENTION_DAYS', 90),
+
     // The customer app's link scheme (app.json "scheme"), used to return from Stripe Checkout.
     'mobile_scheme' => env('MOBILE_APP_SCHEME', 'aaml'),
 

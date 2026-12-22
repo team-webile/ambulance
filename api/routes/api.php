@@ -6,10 +6,12 @@ use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\Driver\DutyController;
 use App\Http\Controllers\Api\V1\Driver\JobController;
+use App\Http\Controllers\Api\V1\Driver\LocationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PlacesController;
 use App\Http\Controllers\Api\V1\ReferenceDataController;
+use App\Http\Controllers\Api\V1\TrackingController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +51,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
     Route::get('bookings', [BookingController::class, 'index']);
     Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
     Route::get('bookings/{booking}', [BookingController::class, 'show']);
+    Route::get('bookings/{booking}/tracking', TrackingController::class)->middleware('throttle:tracking');
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
     Route::post('bookings/{booking}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
 
@@ -57,6 +60,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
         Route::get('jobs', [JobController::class, 'index']);
         Route::get('jobs/{assignment}', [JobController::class, 'show']);
         Route::post('jobs/{assignment}/status', [JobController::class, 'updateStatus']);
+        Route::post('locations', LocationController::class)->middleware('throttle:locations');
     });
 });
 

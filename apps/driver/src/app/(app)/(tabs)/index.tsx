@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { greeting, isSameDay } from '@/lib/dates';
 import { isUnderway, useActiveJobs, useAdvanceJob } from '@/lib/jobs';
+import { useLocationAccess } from '@/lib/useLocationSharing';
 import { colors, space } from '@/lib/theme';
 
 export default function Today() {
@@ -19,6 +20,8 @@ export default function Today() {
   const finished = useQuery({ queryKey: ['jobs', 'past', 'count'], queryFn: async () => (await api.driver.pastJobs(1)).meta.total });
   const [error, setError] = useState<string | null>(null);
   const advance = useAdvanceJob(setError);
+  const { access } = useLocationAccess();
+  const locationOn = access === 'always' || access === 'while-using';
 
   const duty = useMutation({
     mutationFn: (onDuty: boolean) => api.driver.setDuty(onDuty),
@@ -70,8 +73,31 @@ export default function Today() {
           <Txt variant="bodyStrong">{onDuty ? 'Available to dispatch' : 'Not available'}</Txt>
           <Txt variant="small">{onDuty ? 'Switch off when your shift ends.' : 'Switch on when your shift starts.'}</Txt>
         </View>
-        <Toggle label="On duty" value={onDuty} onChange={(value) => duty.mutate(value)} disabled={duty.isPending} />
+        <Toggle
+          label="On duty"
+          value={onDuty}
+          onChange={(value) => {
+            // Ask for location first, so dispatch can see the driver from the start of the shift.
+            if (value && access !== null && !locationOn) router.push('/location');
+            duty.mutate(value);
+          }}
+          disabled={duty.isPending}
+        />
       </Card>
+
+      {(onDuty || current) && access !== null && access !== 'always' ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg, backgroundColor: colors.warningSoft }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="bodyStrong" color={colors.warning}>
+              {locationOn ? 'Location only while the app is open' : 'Location is off'}
+            </Txt>
+            <Txt variant="small" color={colors.warning}>
+              {locationOn ? 'Allow it all the time so the map keeps updating.' : 'Dispatch and customers can’t see the ambulance.'}
+            </Txt>
+          </View>
+          <TextAction label="Fix" onPress={() => router.push('/location')} />
+        </Card>
+      ) : null}
 
       <Banner message={error} />
 

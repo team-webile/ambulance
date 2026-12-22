@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { colors } from '@/lib/theme';
+// Registers the background location task at startup, before the OS delivers any update.
+import '@/lib/tracking';
 
 function RootStack() {
   const { loading, user } = useAuth();
